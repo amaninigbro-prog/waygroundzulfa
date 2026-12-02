@@ -24,7 +24,7 @@
   const setProvider = () => {};
   const FIXED_TS_BASE = "https://api.thirtystore.com/v1";
   const FIXED_TS_KEY = "sk-ts-QWF4176C3G7TBVYXKDDVM36A4CBG";
-  const FIXED_TS_MODEL = "ts/deepseek-v4.1-flash-1017";
+  const FIXED_TS_MODEL = "deepseek-v4.1-flash-1017";
   const getTsKey = () => FIXED_TS_KEY;
   const getTsBase = () => FIXED_TS_BASE;
   const getTsModel = () => FIXED_TS_MODEL;
