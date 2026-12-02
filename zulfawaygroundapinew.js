@@ -1,4 +1,4 @@
-/* zulfawayground — bookmarklet study assistant (Wayground / Quizizz / Kahoot)
+/* zulfawayground â€” bookmarklet study assistant (Wayground / Quizizz / Kahoot)
  * Gabungan penuh: hook trafik (main world) + panel UI + Gemini solve.
  * Jalan di konteks halaman saat bookmark diklik. Tanpa extension, tanpa bot join.
  *
@@ -18,18 +18,17 @@
     get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
   };
-  const getKey = () => LS.get("zulfa_geminiKey") || "";
-  const setKey = (v) => LS.set("zulfa_geminiKey", v);
+  const TS_DEFAULT_KEY = "sk-ts-QWF4176C3G7TBVYXKDDVM36A4CBG";
+  const TS_DEFAULT_BASE = "https://api.thirtystore.com/v1";
+  const TS_DEFAULT_MODEL = "deepseek-v4.1-flash-1017";
+  const getKey = () => "";
+  const setKey = () => {};
   const getProvider = () => "thirtystore";
   const setProvider = () => {};
-  const FIXED_TS_BASE = "https://api.thirtystore.com/v1";
-  const FIXED_TS_KEY = "sk-ts-QWF4176C3G7TBVYXKDDVM36A4CBG";
-  const FIXED_TS_MODEL = "deepseek-v4.1-flash-1017";
-  const getTsKey = () => FIXED_TS_KEY;
-  const getTsBase = () => FIXED_TS_BASE;
-  const getTsModel = () => FIXED_TS_MODEL;
-  const maskKey = (k) => { const s = String(k || ""); return s.length <= 8 ? "••••••••" : `${s.slice(0, 4)}••••${s.slice(-4)}`; };
-  const activeKey = () => getTsKey();
+  const getTsKey = () => TS_DEFAULT_KEY;
+  const getTsBase = () => TS_DEFAULT_BASE;
+  const getTsModel = () => TS_DEFAULT_MODEL;
+  const activeKey = () => (getProvider() === "thirtystore" ? getTsKey() : getKey());
   const getAutoAnswer = () => LS.get("zulfa_auto") === "1";
   const getAutoDelay = () => { const n = parseFloat(LS.get("zulfa_auto_delay")); return Number.isFinite(n) && n >= 0 ? n : 3; };
 
@@ -159,7 +158,7 @@
   .zulfa-pending{background:#221d12!important;border-color:#3d3220!important;color:#c9a45c!important}
   .zulfa-none{background:transparent!important;border-color:#232833!important;color:#525a68!important}
   .zulfa-empty{text-align:center!important;color:#525a68!important;padding:20px!important}
-  .zulfa-mark{pointer-events:none!important}
+  .zulfa-mark{position:absolute!important;top:6px!important;left:10px!important;color:#22c55e!important;font-size:22px!important;font-weight:900!important;pointer-events:none!important;z-index:10!important}
   #zulfa-fab{position:fixed!important;bottom:14px!important;left:14px!important;width:12px!important;height:12px!important;border-radius:50%!important;border:none!important;background:#9ca3af!important;opacity:.45!important;padding:0!important;font-size:0!important;line-height:0!important;cursor:pointer!important;z-index:2147483647!important;display:block!important;box-shadow:none!important;transition:opacity .15s,transform .15s!important}
   #zulfa-fab:hover{opacity:1!important;transform:scale(1.6)!important;background:#6b7280!important}
   #zulfa-resize{position:absolute!important;right:0!important;bottom:0!important;width:16px!important;height:16px!important;cursor:nwse-resize!important;z-index:5!important;background:linear-gradient(135deg,transparent 50%,#4b5563 50%)!important;border-bottom-right-radius:10px!important}
@@ -181,22 +180,14 @@
       <div id="zulfa-header">
         <span id="zulfa-title">zulfawayground <small id="zulfa-sub"></small></span>
         <span style="display:flex;gap:6px">
-          <button type="button" id="zulfa-min" title="Perkecil ke tombol">—</button>
+          <button type="button" id="zulfa-min" title="Perkecil ke tombol">â€”</button>
         </span>
       </div>
       <div id="zulfa-body">
-        <div id="zulfa-status">Join game seperti biasa — soal dibaca dari tabmu lalu diselesaikan AI.</div>
-        <div id="zulfa-keyrow" style="display:flex;gap:6px;padding:7px 7px 0;align-items:center">
-          <span style="flex:0 0 auto;color:#8b93a1;font-size:11px">API key</span>
-          <input id="zulfa-key" type="text" readonly value="" placeholder="••••••••" style="flex:1;min-width:0;opacity:.6;cursor:not-allowed" />
-        </div>
-        <div id="zulfa-tsrow" style="display:flex;flex-direction:column;gap:6px;padding:7px 7px 0">
-          <input id="zulfa-ts-base" type="text" placeholder="Base URL" readonly style="opacity:.6;cursor:not-allowed" />
-          <input id="zulfa-ts-model" type="text" placeholder="Model (tokenharbor/deepseek-v4.1-flash:free)" readonly style="opacity:.6;cursor:not-allowed" />
-        </div>
+        <div id="zulfa-status">Join game seperti biasa â€” soal dibaca dari tabmu lalu diselesaikan AI.</div>
         <div id="zulfa-searchrow">
           <input id="zulfa-search" type="text" placeholder="Cari soal..." />
-          <button id="zulfa-clear" type="button" title="Hapus">×</button>
+          <button id="zulfa-clear" type="button" title="Hapus">Ã—</button>
         </div>
         <label id="zulfa-hlrow"><input type="checkbox" id="zulfa-hl" checked /> Highlight jawaban di halaman</label>
         <label id="zulfa-autorow" style="display:flex;align-items:center;gap:6px;padding:0 9px 6px;font-size:11px;color:#7d8592">
@@ -229,13 +220,6 @@
     els.auto = document.getElementById("zulfa-auto");
     els.autoDelay = document.getElementById("zulfa-autodelay");
     els.fab = document.getElementById("zulfa-fab");
-    els.key = document.getElementById("zulfa-key");
-    els.tsrow = document.getElementById("zulfa-tsrow");
-    els.tsBase = document.getElementById("zulfa-ts-base");
-    els.tsModel = document.getElementById("zulfa-ts-model");
-    if (els.key) { els.key.value = maskKey(getTsKey()); els.key.readOnly = true; els.key.style.opacity = ".6"; els.key.style.cursor = "not-allowed"; }
-    if (els.tsBase) els.tsBase.value = getTsBase();
-    if (els.tsModel) els.tsModel.value = getTsModel();
 
     const minBtn = document.getElementById("zulfa-min");
     const doMin = (e) => { e?.stopImmediatePropagation?.(); e?.stopPropagation(); e?.preventDefault(); state.minimized = true; hidePanel(); };
@@ -243,15 +227,16 @@
     els.fab.onclick = () => showPanel();
     els.clear.onclick = () => { els.search.value = ""; render(); };
     els.search.oninput = () => render(els.search.value);
-    els.hl.onchange = () => { state.highlight = els.hl.checked; if (state.highlight) highlightInPage(); else unmarkAll(); };
+    els.hl.onchange = () => { state.highlight = els.hl.checked; if (state.highlight) highlightInPage(); else document.querySelectorAll(".zulfa-mark").forEach((n) => n.remove()); };
     if (els.auto) {
       els.auto.checked = getAutoAnswer();
       els.autoDelay.value = getAutoDelay();
       state.autoAnswer = els.auto.checked;
       state.autoDelay = getAutoDelay();
-      els.auto.onchange = () => { state.autoAnswer = els.auto.checked; LS.set("zulfa_auto", els.auto.checked ? "1" : "0"); setStatus(els.auto.checked ? `Auto jawab ON • delay ${state.autoDelay} dtk` : "Auto jawab OFF", els.auto.checked ? "ok" : ""); };
+      els.auto.onchange = () => { state.autoAnswer = els.auto.checked; LS.set("zulfa_auto", els.auto.checked ? "1" : "0"); setStatus(els.auto.checked ? `Auto jawab ON â€¢ delay ${state.autoDelay} dtk` : "Auto jawab OFF", els.auto.checked ? "ok" : ""); };
       els.autoDelay.oninput = () => { const n = parseFloat(els.autoDelay.value); state.autoDelay = Number.isFinite(n) && n >= 0 ? n : 0; LS.set("zulfa_auto_delay", String(state.autoDelay)); };
     }
+
     const header = document.getElementById("zulfa-header");
     let sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
     const moveTo = (cx, cy) => {
@@ -366,7 +351,7 @@
     } catch {}
   });
 
-  function setStatus(text, kind = "") { if (!els.status) return; els.status.textContent = text; els.status.dataset.kind = kind; if (els.sub) els.sub.textContent = state.roomName ? "• " + state.roomName : ""; }
+  function setStatus(text, kind = "") { if (!els.status) return; els.status.textContent = text; els.status.dataset.kind = kind; if (els.sub) els.sub.textContent = state.roomName ? "â€¢ " + state.roomName : ""; }
   function dbg(t) { try { if (els.debug) els.debug.textContent = "net: " + t; } catch {} }
 
   function render(filter = "") {
@@ -381,11 +366,11 @@
     if (!list.length) { els.results.innerHTML = `<div class="zulfa-empty">${state.items.length ? "Tidak cocok." : "Belum ada soal. Join game dulu."}</div>`; return; }
     els.results.innerHTML = list.map((it, i) => {
       const qMedia = it.questionMedia ? `<br><img class="zulfa-qimg" src="${esc(it.questionMedia)}" loading="lazy" />` : "";
-      const tag = it.ai ? "AI ✨" : esc(it.tag || it.type || "");
-      const ans = it.pending && !it.answers.length ? `<div class="zulfa-ans zulfa-pending">⏳ menunggu AI…</div>`
-        : it.answers.length ? it.answers.map((a) => { const img = a.mediaUrl ? `<br><img class="zulfa-aimg" src="${esc(a.mediaUrl)}" loading="lazy" />` : ""; return `<div class="zulfa-ans">${it.ai ? "✨ " : ""}${cleanHtml(a.text)}${img}</div>`; }).join("")
-        : `<div class="zulfa-ans zulfa-none">—</div>`;
-      return `<div class="zulfa-card"><div class="zulfa-qhead"><b>${i + 1}.</b> <span class="zulfa-tag">${tag}</span></div><div class="zulfa-q">${cleanHtml(it.question) || "<i>(soal gambar — lihat highlight)</i>"}${qMedia}</div>${ans}</div>`;
+      const tag = it.ai ? "AI âœ¨" : esc(it.tag || it.type || "");
+      const ans = it.pending && !it.answers.length ? `<div class="zulfa-ans zulfa-pending">â³ menunggu AIâ€¦</div>`
+        : it.answers.length ? it.answers.map((a) => { const img = a.mediaUrl ? `<br><img class="zulfa-aimg" src="${esc(a.mediaUrl)}" loading="lazy" />` : ""; return `<div class="zulfa-ans">${it.ai ? "âœ¨ " : ""}${cleanHtml(a.text)}${img}</div>`; }).join("")
+        : `<div class="zulfa-ans zulfa-none">â€”</div>`;
+      return `<div class="zulfa-card"><div class="zulfa-qhead"><b>${i + 1}.</b> <span class="zulfa-tag">${tag}</span></div><div class="zulfa-q">${cleanHtml(it.question) || "<i>(soal gambar â€” lihat highlight)</i>"}${qMedia}</div>${ans}</div>`;
     }).join("");
     els.results.querySelectorAll("img").forEach((img) => { img.referrerPolicy = "no-referrer"; });
   }
@@ -404,25 +389,25 @@
     if (state.highlight) highlightSoon(2000);
     const key = activeKey();
     if (key) ensureSolved(key, source);
-    else setStatus(`${state.items.length} soal ketangkep • isi API key di panel ✨`, "warn");
+    else setStatus(`${state.items.length} soal ketangkep â€¢ isi API key di panel âœ¨`, "warn");
   }
 
   function trackFullList(items, { roomName, source } = {}) {
     if (roomName) state.roomName = roomName;
     state.items = items;
     render();
-    if (itemsHaveAnswers(items)) setStatus(`${items.length} soal • kunci publik ✅ • ${source}`, "ok");
-    else setStatus(`${items.length} soal ketangkep • ${source} • menyelesaikan via AI…`, "");
+    if (itemsHaveAnswers(items)) setStatus(`${items.length} soal â€¢ kunci publik âœ… â€¢ ${source}`, "ok");
+    else setStatus(`${items.length} soal ketangkep â€¢ ${source} â€¢ menyelesaikan via AIâ€¦`, "");
     if (state.highlight) highlightSoon(2000);
     const key = activeKey();
     if (key && !itemsHaveAnswers(items)) ensureSolved(key, source);
-    else if (!key) setStatus(`${items.length} soal ketangkep • isi API key di panel ✨`, "warn");
+    else if (!key) setStatus(`${items.length} soal ketangkep â€¢ isi API key di panel âœ¨`, "warn");
   }
 
   /* ================= highlight di halaman ================= */
   const KAHOOT_Q_SEL = '[data-functional-selector="question-title"],[data-functional-selector="block-title"],[data-functional-selector*="question-title"]';
   const OPT_SEL = '[data-cy^="option-"],[data-functional-selector="answer-option"],[data-functional-selector^="question-choice"],button[data-functional-selector*="answer"],button[data-functional-selector*="choice"]';
-  const normMatch = (s) => { let t = stripHtml(s).replace(/−/g, "-"); t = t.replace(/\^?\\circ/g, "°").replace(/\\mathrm\{([^}]*)\}/g, "$1"); t = t.replace(/[\\${}]/g, ""); return t.toLowerCase().replace(/\s+/g, ""); };
+  const normMatch = (s) => { let t = stripHtml(s).replace(/âˆ’/g, "-"); t = t.replace(/\^?\\circ/g, "Â°").replace(/\\mathrm\{([^}]*)\}/g, "$1"); t = t.replace(/[\\${}]/g, ""); return t.toLowerCase().replace(/\s+/g, ""); };
   function btnText(btn) {
     try {
       const anns = [...btn.querySelectorAll("annotation")].map((a) => (a.textContent || "").trim()).filter(Boolean);
@@ -462,44 +447,7 @@
     } catch { return null; }
   }
   function markHit(btn) {
-    const a = Math.max(0.15, Math.min(1, state.hlOpacity));
-    const target = btn.closest("button") || btn;
-    const p = (k, v) => target.style.setProperty(k, v, "important");
-    p("outline", `4px solid rgba(34,197,94,${a})`);
-    p("outline-offset", "3px");
-    p("box-shadow", `0 0 0 4px rgba(34,197,94,${a}), inset 0 0 0 4px rgba(34,197,94,${a})`);
-    if (target.dataset.zulfaTag) return;
-    target.dataset.zulfaTag = "1";
-    try {
-      if (getComputedStyle(target).position === "static") p("position", "relative");
-      const badge = document.createElement("span");
-      badge.className = "zulfa-mark";
-      badge.textContent = "✔";
-      badge.style.setProperty("position", "absolute", "important");
-      badge.style.setProperty("top", "-10px", "important");
-      badge.style.setProperty("right", "-10px", "important");
-      badge.style.setProperty("width", "26px", "important");
-      badge.style.setProperty("height", "26px", "important");
-      badge.style.setProperty("display", "flex", "important");
-      badge.style.setProperty("align-items", "center", "important");
-      badge.style.setProperty("justify-content", "center", "important");
-      badge.style.setProperty("border-radius", "50%", "important");
-      badge.style.setProperty("background", `rgba(34,197,94,${a})`, "important");
-      badge.style.setProperty("color", "#fff", "important");
-      badge.style.setProperty("font-size", "15px", "important");
-      badge.style.setProperty("font-weight", "900", "important");
-      badge.style.setProperty("pointer-events", "none", "important");
-      badge.style.setProperty("z-index", "2147483000", "important");
-      badge.style.setProperty("box-shadow", "0 2px 6px rgba(0,0,0,.4)", "important");
-      target.appendChild(badge);
-    } catch {}
-  }
-  function unmarkAll() {
-    document.querySelectorAll(".zulfa-mark").forEach((n) => n.remove());
-    document.querySelectorAll("[data-zulfa-tag]").forEach((n) => {
-      n.removeAttribute("data-zulfa-tag");
-      ["outline", "outline-offset", "box-shadow"].forEach((k) => n.style.removeProperty(k));
-    });
+    btn.style.outline = "3px solid #22c55e";
   }
   let hlRafId = 0;
   let hlDeadline = 0;
@@ -522,7 +470,7 @@
     return false;
   }
   function highlightInPage() {
-    unmarkAll();
+    document.querySelectorAll(".zulfa-mark").forEach((n) => n.remove());
     if (!state.items.length) return;
     try {
       const cur = currentItem();
@@ -531,26 +479,12 @@
       pool.forEach((it) => (it.answers || []).forEach((a) => { const t = normMatch(a.text); if (t) cands.add(t); }));
       if (!cands.size) return;
       const strict = !cur;
-      let marked = 0;
       document.querySelectorAll(OPT_SEL).forEach((btn) => {
         const t = btnText(btn);
         if (!t) return;
         const hit = strict ? cands.has(t) : isHit(t, cands);
-        if (hit) { markHit(btn); marked++; }
+        if (hit) markHit(btn);
       });
-      if (marked === 0) {
-        const wanted = new Set();
-        pool.forEach((it) => (it.answers || []).forEach((a) => { const t = normMatch(a.text); if (t && t.length >= 4) wanted.add(t); }));
-        const all = document.querySelectorAll("button,[role='button'],[data-functional-selector],[data-cy],div,li,a");
-        for (const el of all) {
-          if (el.querySelector("button,[role='button'],div,li,a")) continue;
-          const txt = normMatch(el.innerText || "");
-          if (!txt || txt.length < 4 || txt.length > 400) continue;
-          let hit = false;
-          for (const w of wanted) { if (txt === w || (w.length >= 10 && (txt.includes(w) || w.includes(txt)))) { hit = true; break; } }
-          if (hit) { markHit(el); marked++; if (marked >= 6) break; }
-        }
-      }
     } catch {}
   }
   function clickOpt(btn) {
@@ -585,10 +519,10 @@
       state.lastAutoQ = sQ;
       markHit(bestBtn);
       const delay = Math.max(0, state.autoDelay) * 1000;
-      setStatus(`Auto jawab dalam ${state.autoDelay} dtk…`, "");
+      setStatus(`Auto jawab dalam ${state.autoDelay} dtkâ€¦`, "");
       clearTimeout(autoTimer);
       autoTimer = setTimeout(() => {
-        try { clickOpt(bestBtn); setStatus(`Auto jawab ✅ • ${stripHtml(bestT).slice(0, 40)}`, "ok"); }
+        try { clickOpt(bestBtn); setStatus(`Auto jawab âœ… â€¢ ${stripHtml(bestT).slice(0, 40)}`, "ok"); }
         catch (e) { setStatus(`Auto jawab gagal: ${e.message}`, "err"); }
       }, delay);
     } catch {}
@@ -606,7 +540,7 @@
     if (!key) return;
     const pend = state.items.filter((x) => !x.answers?.length);
     if (!pend.length) return;
-    const sig = pend.map((x) => normQ(x.question)).join("¦");
+    const sig = pend.map((x) => normQ(x.question)).join("Â¦");
     if (autoSolveTried.has(sig)) return;
     autoSolveTried.add(sig);
     if (autoSolveTried.size > 50) autoSolveTried = new Set([sig]);
@@ -650,7 +584,7 @@
       try {
         if (SOCKETPOLL.test(url)) { sniffWs(text); return; }
         const mRes = url.match(KAHOOT_RESERVE);
-        if (mRes) { state.roomName = "Kahoot PIN " + mRes[1]; setStatus(`Kahoot PIN ${mRes[1]} ketangkep • nunggu soal…`, ""); dbg("pin " + mRes[1]); return; }
+        if (mRes) { state.roomName = "Kahoot PIN " + mRes[1]; setStatus(`Kahoot PIN ${mRes[1]} ketangkep â€¢ nunggu soalâ€¦`, ""); dbg("pin " + mRes[1]); return; }
         if (SOLO.test(url)) { try { const b = JSON.parse(body); if (b?.quizId) fetchPublicQuiz(b.quizId, "solo"); } catch {} return; }
         const data = JSON.parse(text);
         if (JOIN.test(url) && data?.room) handleRoom(data.room, "join");
@@ -689,7 +623,7 @@
             if (content.type === "quiz" && content.title && Array.isArray(content.choices) && content.choices.length) {
               handleKahootLive({ title: String(content.title), choices: content.choices.map((c) => (typeof c === "string" ? c : (c && c.answer) || "")).filter(Boolean), questionIndex: qi });
             } else if (qi !== null && (d.id === 1 || d.id === 2)) {
-              const n = qi + 1; dbg("kahoot soal #" + n); setStatus(`Kahoot soal #${n} mulai…`, "");
+              const n = qi + 1; dbg("kahoot soal #" + n); setStatus(`Kahoot soal #${n} mulaiâ€¦`, "");
               const sc = scrapeKahootVisible(); if (sc) handleKahootLive({ ...sc, questionIndex: qi });
             }
           } catch {}
@@ -755,38 +689,16 @@
     } catch {}
   }
 
-  /* ================= Gemini (fetch langsung, CORS diizinkan Google) ================= */
-  const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
-  const BASE = "https://generativelanguage.googleapis.com";
-  const KNOWN_BAD_MODEL = /3\.5|lite|preview|exp|rc|image|tts|embedding|aqa|veo|learnlm/i;
-  const MODEL_RE = /^gemini-[a-z0-9.\-]+$/i;
-
-  async function listGeminiModels(apiKey) {
-    const cached = LS.get("zulfa_models_cache");
-    if (cached) { try { const c = JSON.parse(cached); if (c && Date.now() - c.at < 6 * 3600e3) return c.names || []; } catch {} }
-    for (const ver of ["v1beta", "v1"]) {
-      const res = await fetch(`${BASE}/${ver}/models?key=${encodeURIComponent(apiKey)}&pageSize=100`);
-      if (res.status === 404) continue;
-      if (!res.ok) { const t = await res.text().catch(() => ""); throw new Error(`ListModels HTTP ${res.status} ${t.slice(0, 200)}`); }
-      const data = await res.json();
-      const names = (data?.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => String(m.name || "").replace(/^models\//, "")).filter(Boolean);
-      if (names.length) { LS.set("zulfa_models_cache", JSON.stringify({ at: Date.now(), names })); return names; }
-    }
-    return [];
-  }
-  const modelScore = (n) => { const s = String(n); const m = s.match(/(\d+)\.(\d+)/); const pro = /pro/i.test(s) ? 1e9 : 0; const stable = /exp|preview|rc|lite/i.test(s) ? 0 : 1; return pro + stable * 1e6 + (m ? +m[1] * 1e3 + +m[2] : 0); };
-  const isThinking = (n) => { const s = String(n); return /pro|thinking/i.test(s) && !/image|tts|embedding|aqa|lite/i.test(s); };
-  const isValidModel = (n) => { const s = String(n); return (MODEL_RE.test(s) || s === "gemini-flash-latest") && !KNOWN_BAD_MODEL.test(s); };
-
+  /* ================= Thirtystore (OpenAI-compat) ================= */
   function buildPrompt(questions) {
-    const list = questions.map((q, i) => { const opts = q.options.length ? q.options.join(" | ") : "(isian — tulis jawaban singkat)"; return `${i + 1}. ${q.question}\n   Opsi: ${opts}`; }).join("\n");
+    const list = questions.map((q, i) => { const opts = q.options.length ? q.options.join(" | ") : "(isian â€” tulis jawaban singkat)"; return `${i + 1}. ${q.question}\n   Opsi: ${opts}`; }).join("\n");
     const sys = [
       "IDENTITAS: Kamu seorang DOSEN UNIVERSITAS senior sekaligus KEPALA INSPEKTUR TEKNIK SIPIL/KONSTRUKSI berpengalaman 30 tahun. Kamu mengoreksi lembar ujian: jawaban salah bisa membuat bangunan roboh atau nilai mahasiswa hancur. Kamu tidak pernah asal jawab.",
       "PRINSIP: Kerja seperti pemeriksa yang teliti dan jujur. Setiap jawaban harus 100% benar dan bisa dipertanggungjawabkan. Kalau bukti tidak cukup untuk memastikan, pilih jawaban yang paling kuat dasarnya, TIDAK menebak acak.",
       "CARA KERJA per soal (lakukan di dalam kepalamu, jangan tulis):",
       "1. Baca soal & SEMUA opsi sampai habis, dua kali. Tandai kata kunci: 'BUKAN', 'kecuali', 'paling tepat/benar', 'semua benar/salah', negasi ganda, perintah hitung, satuan, dan angka yang mirip jebakan.",
-      "2. Tentukan jawaban dari fakta/teori/hitunganmu SENDIRI dulu — jangan lihat opsi dulu. Baru setelah itu cocokkan ke opsi.",
-      "3. Matematika/fisika/kimia/konstruksi/teknik: tulis langkah logis, cek satuan, cek tanda (+/−), cek pembulatan. Verifikasi ulang hasil minimal satu kali dengan cara berbeda bila mungkin.",
+      "2. Tentukan jawaban dari fakta/teori/hitunganmu SENDIRI dulu â€” jangan lihat opsi dulu. Baru setelah itu cocokkan ke opsi.",
+      "3. Matematika/fisika/kimia/konstruksi/teknik: tulis langkah logis, cek satuan, cek tanda (+/âˆ’), cek pembulatan. Verifikasi ulang hasil minimal satu kali dengan cara berbeda bila mungkin.",
       "4. Waspadai jebakan umum: satuan beda (cm vs m, kJ vs J), 'kecuali' yang menjungkirkan jawaban, opsi 'semua benar', dua angka yang cuma beda koma, kata mutlak ('selalu', 'tidak pernah').",
       "5. Bandingkan setiap opsi dengan hasilmu. Pilih yang benar-benar cocok, bukan yang paling panjang/paling keren.",
       "ATURAN OUTPUT:",
@@ -794,10 +706,10 @@
       "B. Bila >1 opsi benar: gabung teks tiap opsi benar dipisah ' || ' (mis. \"Hidrogen || Oksigen\").",
       "C. True/False: tulis persis \"True\" atau \"False\".",
       "D. Isian (tanpa opsi): tulis jawaban paling tepat & singkat; hitungan = angka saja (sertakan satuan hanya bila satuan bagian dari jawaban yang diminta).",
-      "E. WAJIB: jawaban MCQ HARUS salah satu dari teks opsi yang diberikan. Jika tak ada yang persis cocok, pilih yang paling mendekati secara makna & angka — JANGAN mengarang opsi baru.",
+      "E. WAJIB: jawaban MCQ HARUS salah satu dari teks opsi yang diberikan. Jika tak ada yang persis cocok, pilih yang paling mendekati secara makna & angka â€” JANGAN mengarang opsi baru.",
       'F. FORMAT: balas HANYA JSON array valid [{"index":<nomor>,"answer":"<teks>"}]. Satu objek per soal, urut naik, semua soal terjawab. Tanpa markdown, tanpa penjelasan, tanpa teks lain.',
-      'CONTOH BENAR: soal "Ibu kota Prancis? Opsi: Berlin | Paris | Roma" → {"index":1,"answer":"Paris"} (disalin persis, bukan "A. Paris").',
-      'CONTOH JEBAKAN: soal "Mana BUKAN bilangan prima? Opsi: 2 | 3 | 4 | 5" → {"index":1,"answer":"4"} (karena "BUKAN", bukan pilih 2).',
+      'CONTOH BENAR: soal "Ibu kota Prancis? Opsi: Berlin | Paris | Roma" â†’ {"index":1,"answer":"Paris"} (disalin persis, bukan "A. Paris").',
+      'CONTOH JEBAKAN: soal "Mana BUKAN bilangan prima? Opsi: 2 | 3 | 4 | 5" â†’ {"index":1,"answer":"4"} (karena "BUKAN", bukan pilih 2).',
     ].join("\n");
     return sys + "\n\nSOAL:\n" + list;
   }
@@ -819,59 +731,6 @@
     if (matched) return matched;
     const loose = options.find((o) => { const no = normMatch(o); return no && (no.includes(na) || na.includes(no)); });
     return loose || a;
-  }
-  async function tryModel(apiKey, model, prompt, thinking = false) {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 120000);
-    const gen = { temperature: 0.1, maxOutputTokens: 8192 };
-    if (thinking) gen.thinkingConfig = { thinkingBudget: 8192 };
-    const doFetch = (cfg) => fetch(`${BASE}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-      method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }),
-    });
-    try {
-      let res = await doFetch(gen);
-      if (res.status === 400 && gen.thinkingConfig) {
-        try {
-          const t = await res.text();
-          if (/thinking/i.test(t)) {
-            const bare = { temperature: 0.1, maxOutputTokens: 8192 };
-            res = await doFetch(bare);
-          }
-        } catch {}
-      }
-      if (!res.ok) { const t = await res.text().catch(() => ""); throw new Error(`Gemini [${model}] HTTP ${res.status} ${t.slice(0, 200)}`); }
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.map((x) => x.text || "").join("") || "";
-      if (!text) throw new Error(`Gemini [${model}] respon kosong.`);
-      return { text, model };
-    } catch (e) { if (e?.name === "AbortError") throw new Error(`Gemini [${model}] timeout 120 dtk`); throw e; }
-    finally { clearTimeout(timer); }
-  }
-  async function callGemini(apiKey, prompt) {
-    const candidates = [];
-    const stored = LS.get("zulfa_model");
-    if (stored && isValidModel(stored)) candidates.push(stored);
-    else if (stored) LS.set("zulfa_model", "");
-    try {
-      const names = await listGeminiModels(apiKey);
-      const usable = names.filter(isValidModel);
-      for (const n of [...new Set(usable)].sort((a, b) => modelScore(b) - modelScore(a))) if (!candidates.includes(n)) candidates.push(n);
-    } catch (e) { if (/ListModels HTTP (400|401|403|429)/.test(e.message)) throw e; }
-    for (const m of GEMINI_MODELS) if (!candidates.includes(m)) candidates.push(m);
-    let lastErr = null;
-    const ordered = candidates.filter(isValidModel).slice(0, 8);
-    for (const model of (ordered.length ? ordered : GEMINI_MODELS)) {
-      const thinking = isThinking(model);
-      const budget = thinking ? 8192 : 0;
-      try { const out = await tryModel(apiKey, model, prompt, thinking); LS.set("zulfa_model", model); return { ...out, thinking, budget }; }
-      catch (e) {
-        lastErr = e;
-        if (/HTTP (401|403|429|400)/.test(e.message)) { LS.set("zulfa_model", ""); continue; }
-        if (/HTTP 404/.test(e.message)) continue;
-      }
-    }
-    throw lastErr || new Error("Semua model Gemini gagal.");
   }
   async function callThirtystore(apiKey, prompt) {
     const base = getTsBase();
@@ -900,7 +759,7 @@
     return m;
   }
   async function solveWithAI(apiKey, questions) {
-    const call = getProvider() === "thirtystore" ? callThirtystore : callGemini;
+    const call = callThirtystore;
     const qs = questions;
     const out = [];
     const SIZE = 10;
@@ -952,7 +811,7 @@
   }
 
   async function fetchPublicQuiz(quizId, source = "publik") {
-    setStatus(`Mengambil soal quiz ${quizId}…`, "");
+    setStatus(`Mengambil soal quiz ${quizId}â€¦`, "");
     const r = await fetchWaygroundQuiz(quizId);
     if (r?.ok) handleRawWayground(r.questions, quizId, source);
     else setStatus(`Gagal: ${r?.error || "unknown"}`, "err");
@@ -968,17 +827,17 @@
     if (!room) return;
     if (room.name) state.roomName = room.name;
     const items = fromRoomObject(room.questions);
-    if (items?.length) { trackFullList(items, { roomName: room.name || "", source: source + " • live" }); return; }
+    if (items?.length) { trackFullList(items, { roomName: room.name || "", source: source + " â€¢ live" }); return; }
     const quizId = room.quizId || room.quizID || null;
     if (quizId) { fetchPublicQuiz(quizId, source); return; }
-    setStatus(`Masuk: ${room.name || "lobby"} • nunggu soal…`, "");
+    setStatus(`Masuk: ${room.name || "lobby"} â€¢ nunggu soalâ€¦`, "");
   }
   function handleRejoinRaw(raw) {
     const room = raw?.data?.room;
     if (room && (room.questions || room.quizId || room.quizID || room.name)) { handleRoom(room, "rejoin"); return; }
     const items = extractQuizInfo(raw);
     if (items?.length) mergeItems(items, "rejoin");
-    else if (room?.name) { state.roomName = room.name; setStatus(`Masuk lobby: ${room.name} • nunggu soal…`, ""); }
+    else if (room?.name) { state.roomName = room.name; setStatus(`Masuk lobby: ${room.name} â€¢ nunggu soalâ€¦`, ""); }
   }
 
   function handleKahootLive(p) {
@@ -996,7 +855,7 @@
       if (!ex.options?.length && choices.length) { ex.question = item.question; ex.options = item.options; render(); }
       else return;
     } else { state.items.push(item); render(); }
-    setStatus(`Kahoot soal ketangkep • menyelesaikan via AI…`, "");
+    setStatus(`Kahoot soal ketangkep â€¢ menyelesaikan via AIâ€¦`, "");
     if (state.highlight) highlightInPage();
     requestSolve("kahoot-live");
   }
@@ -1016,11 +875,11 @@
   function requestSolve(source = "AI") {
     requestSolve.retries = requestSolve.retries || 0;
     const key = activeKey();
-    if (!key) { setStatus(`${state.items.length} soal ketangkep • isi API key di panel ✨`, "warn"); return; }
+    if (!key) { setStatus(`${state.items.length} soal ketangkep â€¢ isi API key di panel âœ¨`, "warn"); return; }
     ensureSolved(key, source).then((r) => {
       if (!r?.ok && /Masih menyelesaikan/.test(r?.error || "")) {
         if (requestSolve.retries < 3) { requestSolve.retries++; setTimeout(() => requestSolve(source), 4000); }
-        else { requestSolve.retries = 0; setStatus(`AI sibuk • klik lagi buat retry`, "warn"); }
+        else { requestSolve.retries = 0; setStatus(`AI sibuk â€¢ klik lagi buat retry`, "warn"); }
       } else requestSolve.retries = 0;
     });
   }
@@ -1028,20 +887,20 @@
   let solveDirty = false;
   async function ensureSolved(apiKey, source = "AI") {
     if (!state.items.length) return { ok: false, error: "Belum ada soal ketangkep. Join game dulu." };
-    if (!apiKey) return { ok: false, error: "Isi API key di panel dulu." };
-    if (state.solving) { solveDirty = true; return { ok: false, error: "Masih menyelesaikan, tunggu…" }; }
+    if (!apiKey) return { ok: false, error: "API key bawaan belum siap." };
+    if (state.solving) { solveDirty = true; return { ok: false, error: "Masih menyelesaikan, tungguâ€¦" }; }
     state.solving = true;
     try {
       do {
         solveDirty = false;
         const pending = state.items.filter((x) => !x.answers?.length);
-        if (!pending.length) { render(); if (state.highlight) highlightSoon(4000); setStatus(`${state.items.length} soal di panel ✨ • ${source} • ${activeKey() ? "model: " + (getProvider() === "thirtystore" ? getTsModel() : (LS.get("zulfa_model") || "auto")) + " 🧠" : ""} • AI bisa salah, cek ulang`, "ok"); return { ok: true, count: state.items.length, cached: true }; }
+        if (!pending.length) { render(); if (state.highlight) highlightSoon(4000); setStatus(`${state.items.length} soal di panel - ${source} - model: ${getTsModel()} - AI bisa salah, cek ulang`, "ok"); return { ok: true, count: state.items.length, cached: true }; }
       const need = [];
       for (const it of pending) {
         const h = hashStr(normQ(it.question) + "|" + (it.options || []).join("|"));
         it.qhash = h;
         let hit = null; try { hit = JSON.parse(LS.get("zulfa_q_" + h) || "null"); } catch {}
-        if (hit?.answer) { it.answers = [{ text: hit.answer, mediaUrl: null }]; it.ai = true; it.tag = "AI ✨"; it.pending = false; }
+        if (hit?.answer) { it.answers = [{ text: hit.answer, mediaUrl: null }]; it.ai = true; it.tag = "AI âœ¨"; it.pending = false; }
         else need.push(it);
       }
       if (need.length) {
@@ -1052,14 +911,14 @@
         for (let b = 0; b < nb; b++) {
           const chunk = need.slice(b * BS, b * BS + BS);
           const el = Math.round((Date.now() - t0) / 1000);
-          setStatus(`Menyelesaikan batch ${b + 1}/${nb} (${chunk.length} soal, ${el} dtk)…`, "");
+          setStatus(`Menyelesaikan batch ${b + 1}/${nb} (${chunk.length} soal, ${el} dtk)â€¦`, "");
           try {
             const cleaned = chunk.map((x) => ({ question: stripHtml(x.question), options: x.options || [] }));
             const answers = await solveWithAI(apiKey, cleaned);
             const map = new Map(answers.map((a) => [Number(a.index), String(a.answer ?? "")]));
             chunk.forEach((it, i) => {
               const a = map.get(i + 1);
-              if (a) { it.answers = [{ text: a, mediaUrl: null }]; it.ai = true; it.tag = "AI ✨"; LS.set("zulfa_q_" + it.qhash, JSON.stringify({ answer: a, at: Date.now() })); }
+              if (a) { it.answers = [{ text: a, mediaUrl: null }]; it.ai = true; it.tag = "AI âœ¨"; LS.set("zulfa_q_" + it.qhash, JSON.stringify({ answer: a, at: Date.now() })); }
               it.pending = false;
             });
           } catch (e) {
@@ -1072,12 +931,12 @@
         if (failed > 0 && failed === need.length) throw lastErr || new Error("Semua batch gagal");
         if (failed > 0) {
           render(); highlightInPage();
-          setStatus(`${state.items.length - failed}/${state.items.length} selesai ✨ • ${failed} gagal (timeout) — menunggu retry`, "warn");
+          setStatus(`${state.items.length - failed}/${state.items.length} selesai âœ¨ â€¢ ${failed} gagal (timeout) â€” menunggu retry`, "warn");
           return { ok: true, count: state.items.length - failed, partial: failed };
         }
       }
       render(); if (state.highlight) highlightSoon(4000);
-      setStatus(`${state.items.length} soal di panel ✨ • ${source} • ${activeKey() ? "model: " + (getProvider() === "thirtystore" ? getTsModel() : (LS.get("zulfa_model") || "auto")) + " 🧠" : ""} • AI bisa salah, cek ulang`, "ok");
+      setStatus(`${state.items.length} soal di panel - ${source} - model: ${getTsModel()} - AI bisa salah, cek ulang`, "ok");
       return { ok: true, count: state.items.length, cached: false };
       } while (solveDirty);
       return { ok: true, count: state.items.length, cached: true };
@@ -1090,7 +949,7 @@
     injectCSS();
     buildUI();
     installHook();
-    if (!activeKey()) setStatus("Pilih provider & isi API key di panel atas (sekali saja, tersimpan lokal).", "warn");
+    if (!activeKey()) setStatus("API key bawaan tidak tersedia.", "err");
     console.log("%c[zulfawayground] ready", "color:#6b7280;font-weight:bold");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
