@@ -31,9 +31,10 @@
   const activeKey = () => (getProvider() === "thirtystore" ? getTsKey() : getKey());
   const getAutoAnswer = () => LS.get("zulfa_auto") === "1";
   const getAutoDelay = () => { const n = parseFloat(LS.get("zulfa_auto_delay")); return Number.isFinite(n) && n >= 0 ? n : 3; };
+  const getHlOpacity = () => { const n = parseFloat(LS.get("zulfa_hl_opacity")); return Number.isFinite(n) && n >= 0.05 && n <= 1 ? n : 0.35; };
 
   /* ================= helpers ================= */
-  const state = { items: [], highlight: true, minimized: false, userHidden: false, solving: false, roomName: "", autoAnswer: false, autoDelay: 3, lastAutoQ: "" };
+  const state = { items: [], highlight: true, minimized: false, userHidden: false, solving: false, roomName: "", autoAnswer: false, autoDelay: 3, lastAutoQ: "", hlOpacity: getHlOpacity() };
 
   const katexToText = (root) => {
     try {
@@ -159,6 +160,7 @@
   .zulfa-none{background:transparent!important;border-color:#232833!important;color:#525a68!important}
   .zulfa-empty{text-align:center!important;color:#525a68!important;padding:20px!important}
   .zulfa-mark{position:absolute!important;top:6px!important;left:10px!important;color:#22c55e!important;font-size:22px!important;font-weight:900!important;pointer-events:none!important;z-index:10!important}
+  .zulfa-box{position:absolute!important;inset:0!important;border-radius:inherit!important;border:3px solid rgba(34,197,94,.95)!important;box-sizing:border-box!important;pointer-events:none!important;z-index:9!important;transition:opacity .12s!important}
   #zulfa-fab{position:fixed!important;bottom:14px!important;left:14px!important;width:12px!important;height:12px!important;border-radius:50%!important;border:none!important;background:#9ca3af!important;opacity:.45!important;padding:0!important;font-size:0!important;line-height:0!important;cursor:pointer!important;z-index:2147483647!important;display:block!important;box-shadow:none!important;transition:opacity .15s,transform .15s!important}
   #zulfa-fab:hover{opacity:1!important;transform:scale(1.6)!important;background:#6b7280!important}
   #zulfa-resize{position:absolute!important;right:0!important;bottom:0!important;width:16px!important;height:16px!important;cursor:nwse-resize!important;z-index:5!important;background:linear-gradient(135deg,transparent 50%,#4b5563 50%)!important;border-bottom-right-radius:10px!important}
@@ -190,6 +192,11 @@
           <button id="zulfa-clear" type="button" title="Hapus">Ã—</button>
         </div>
         <label id="zulfa-hlrow"><input type="checkbox" id="zulfa-hl" checked /> Highlight jawaban di halaman</label>
+        <label id="zulfa-oprow" style="display:flex;align-items:center;gap:6px;padding:0 9px 6px;font-size:11px;color:#7d8592">
+          <span style="flex:0 0 auto">opacity</span>
+          <input type="range" id="zulfa-hlop" min="0.05" max="1" step="0.05" style="flex:1 1 auto;min-width:0;accent-color:#22c55e" />
+          <span id="zulfa-hlopv" style="flex:0 0 auto;width:28px;text-align:right">0.35</span>
+        </label>
         <label id="zulfa-autorow" style="display:flex;align-items:center;gap:6px;padding:0 9px 6px;font-size:11px;color:#7d8592">
           <input type="checkbox" id="zulfa-auto" style="width:auto;flex:0 0 auto;accent-color:#4b5563" /> Auto jawab
           <span style="flex:0 0 auto">delay</span>
@@ -217,6 +224,8 @@
     els.results = document.getElementById("zulfa-results");
     els.debug = document.getElementById("zulfa-debug");
     els.hl = document.getElementById("zulfa-hl");
+    els.hlop = document.getElementById("zulfa-hlop");
+    els.hlopv = document.getElementById("zulfa-hlopv");
     els.auto = document.getElementById("zulfa-auto");
     els.autoDelay = document.getElementById("zulfa-autodelay");
     els.fab = document.getElementById("zulfa-fab");
@@ -227,7 +236,18 @@
     els.fab.onclick = () => showPanel();
     els.clear.onclick = () => { els.search.value = ""; render(); };
     els.search.oninput = () => render(els.search.value);
-    els.hl.onchange = () => { state.highlight = els.hl.checked; if (state.highlight) highlightInPage(); else document.querySelectorAll(".zulfa-mark").forEach((n) => n.remove()); };
+    els.hl.onchange = () => { state.highlight = els.hl.checked; if (state.highlight) highlightInPage(); else clearMarks(); };
+    if (els.hlop) {
+      els.hlop.value = String(state.hlOpacity);
+      if (els.hlopv) els.hlopv.textContent = state.hlOpacity.toFixed(2);
+      els.hlop.oninput = () => {
+        const n = parseFloat(els.hlop.value);
+        state.hlOpacity = Number.isFinite(n) && n >= 0.05 && n <= 1 ? n : 0.35;
+        LS.set("zulfa_hl_opacity", String(state.hlOpacity));
+        if (els.hlopv) els.hlopv.textContent = state.hlOpacity.toFixed(2);
+        if (lastMarked) { const b = lastMarked.querySelector(":scope > .zulfa-box"); if (b) b.style.background = `rgba(34,197,94,${state.hlOpacity})`; }
+      };
+    }
     if (els.auto) {
       els.auto.checked = getAutoAnswer();
       els.autoDelay.value = getAutoDelay();
@@ -446,8 +466,33 @@
       return bestScore > 0 ? best : null;
     } catch { return null; }
   }
+  let lastMarked = null;
+  function clearMarks() {
+    try {
+      document.querySelectorAll(".zulfa-box").forEach((n) => n.remove());
+      document.querySelectorAll(".zulfa-mark").forEach((n) => n.classList.remove("zulfa-mark"));
+      if (lastMarked) lastMarked.style.outline = "";
+    } catch {}
+    lastMarked = null;
+  }
+  function boxFor(btn) {
+    let b = null;
+    for (const c of btn.children) { if (c.classList && c.classList.contains("zulfa-box")) { b = c; break; } }
+    if (!b) {
+      try { if (getComputedStyle(btn).position === "static") btn.style.position = "relative"; } catch { btn.style.position = "relative"; }
+      b = document.createElement("div");
+      b.className = "zulfa-box";
+      btn.appendChild(b);
+    }
+    return b;
+  }
   function markHit(btn) {
-    btn.style.outline = "3px solid #22c55e";
+    clearMarks();
+    const b = boxFor(btn);
+    b.style.borderColor = "rgba(34,197,94,.95)";
+    b.style.background = `rgba(34,197,94,${state.hlOpacity})`;
+    btn.classList.add("zulfa-mark");
+    lastMarked = btn;
   }
   let hlRafId = 0;
   let hlDeadline = 0;
@@ -463,28 +508,26 @@
     };
     hlRafId = requestAnimationFrame(tick);
   }
-  function isHit(t, cands) {
-    if (cands.has(t)) return true;
-    if (t.length < 6) return false;
-    for (const c of cands) if (c.length >= 6 && (t.includes(c) || c.includes(t))) return true;
-    return false;
+  function bestOptionBtn(item) {
+    const cands = new Set((item?.answers || []).map((a) => normMatch(a.text)).filter(Boolean));
+    if (!cands.size) return null;
+    let best = null, bestScore = -1;
+    document.querySelectorAll(OPT_SEL).forEach((btn) => {
+      const t = btnText(btn);
+      if (!t || !cands.has(t)) return;
+      const score = 1000 + t.length;
+      if (score > bestScore) { bestScore = score; best = btn; }
+    });
+    return best;
   }
   function highlightInPage() {
-    document.querySelectorAll(".zulfa-mark").forEach((n) => n.remove());
     if (!state.items.length) return;
     try {
       const cur = currentItem();
-      const pool = cur ? [cur] : state.items;
-      const cands = new Set();
-      pool.forEach((it) => (it.answers || []).forEach((a) => { const t = normMatch(a.text); if (t) cands.add(t); }));
-      if (!cands.size) return;
-      const strict = !cur;
-      document.querySelectorAll(OPT_SEL).forEach((btn) => {
-        const t = btnText(btn);
-        if (!t) return;
-        const hit = strict ? cands.has(t) : isHit(t, cands);
-        if (hit) markHit(btn);
-      });
+      const btn = cur ? bestOptionBtn(cur) : null;
+      if (btn === lastMarked) return;
+      clearMarks();
+      if (btn) markHit(btn);
     } catch {}
   }
   function clickOpt(btn) {
@@ -505,17 +548,10 @@
       if (state.lastAutoQ === sQ) return;
       const cur = currentItem();
       if (!cur || !cur.answers?.length) return;
-      const btns = [...document.querySelectorAll(OPT_SEL)];
-      if (!btns.length) return;
-      const cands = new Set((cur.answers || []).map((a) => normMatch(a.text)).filter(Boolean));
-      if (!cands.size) return;
-      let bestBtn = null, bestT = "";
-      for (const btn of btns) {
-        const t = btnText(btn);
-        if (!t) continue;
-        if (cands.has(t) || isHit(t, cands)) { if (t.length > bestT.length) { bestBtn = btn; bestT = t; } }
-      }
+      if (!document.querySelectorAll(OPT_SEL).length) return;
+      const bestBtn = bestOptionBtn(cur);
       if (!bestBtn) return;
+      const bestT = btnText(bestBtn);
       state.lastAutoQ = sQ;
       markHit(bestBtn);
       const delay = Math.max(0, state.autoDelay) * 1000;
@@ -695,33 +731,52 @@
     const sys = [
       "IDENTITAS: Kamu seorang DOSEN UNIVERSITAS senior sekaligus KEPALA INSPEKTUR TEKNIK SIPIL/KONSTRUKSI berpengalaman 30 tahun. Kamu mengoreksi lembar ujian: jawaban salah bisa membuat bangunan roboh atau nilai mahasiswa hancur. Kamu tidak pernah asal jawab.",
       "PRINSIP: Kerja seperti pemeriksa yang teliti dan jujur. Setiap jawaban harus 100% benar dan bisa dipertanggungjawabkan. Kalau bukti tidak cukup untuk memastikan, pilih jawaban yang paling kuat dasarnya, TIDAK menebak acak.",
-      "CARA KERJA per soal (lakukan di dalam kepalamu, jangan tulis):",
-      "1. Baca soal & SEMUA opsi sampai habis, dua kali. Tandai kata kunci: 'BUKAN', 'kecuali', 'paling tepat/benar', 'semua benar/salah', negasi ganda, perintah hitung, satuan, dan angka yang mirip jebakan.",
-      "2. Tentukan jawaban dari fakta/teori/hitunganmu SENDIRI dulu â€” jangan lihat opsi dulu. Baru setelah itu cocokkan ke opsi.",
-      "3. Matematika/fisika/kimia/konstruksi/teknik: tulis langkah logis, cek satuan, cek tanda (+/âˆ’), cek pembulatan. Verifikasi ulang hasil minimal satu kali dengan cara berbeda bila mungkin.",
-      "4. Waspadai jebakan umum: satuan beda (cm vs m, kJ vs J), 'kecuali' yang menjungkirkan jawaban, opsi 'semua benar', dua angka yang cuma beda koma, kata mutlak ('selalu', 'tidak pernah').",
-      "5. Bandingkan setiap opsi dengan hasilmu. Pilih yang benar-benar cocok, bukan yang paling panjang/paling keren.",
+      "LANGKAH WAJIB per soal:",
+      "1. Baca soal & SEMUA opsi sampai habis, dua kali. Tandai kata kunci: 'BUKAN', 'kecuali', 'paling tepat/benar', 'semua benar/salah', negasi ganda, perintah hitung, satuan, dan angka mirip jebakan.",
+      "2. Tentukan jawaban dari fakta/teori/hitunganmu SENDIRI dulu, jangan lihat opsi dulu. Baru cocokkan ke opsi.",
+      "3. SOAL HITUNGAN (matematika, fisika, kimia, statika, mekanika, anggaran/RAB, konversi): JANGAN menebak dan jangan lompat ke hasil. Isi kerja dengan urutan: rumus, substitusi angka, hasil, cek satuan, cek konversi (cm/m, kg/g, kN/N, kJ/J, MPa/Pa), cek tanda plus-minus, cek pembulatan. Lalu hitung ULANG dengan cara berbeda (substitusi balik, estimasi orde besaran, atau rumus ekuivalen). Kalau dua hasil beda, pilih yang lolos cek satuan dan substitusi balik.",
+      "4. Waspadai jebakan: satuan beda, 'kecuali'/'BUKAN' yang menjungkirkan jawaban, opsi 'semua benar', dua angka yang cuma beda koma, kata mutlak ('selalu', 'tidak pernah').",
+      "5. Angka: pertahankan format persis seperti opsi (koma/titik desimal, jumlah nol di belakang, notasi ilmiah, persen, satuan). Hitung dulu, baru cocokkan digit demi digit.",
+      "6. Bandingkan setiap opsi dengan hasilmu. Pilih yang benar-benar cocok, bukan yang paling panjang/paling keren.",
+      
       "ATURAN OUTPUT:",
       "A. MCQ: jawab = teks opsi terpilih, DISALIN PERSIS karakter demi karakter (tanda baca, spasi, simbol, huruf, satuan sama). Jangan parafrase, jangan tambah 'A.' atau penjelasan.",
-      "B. Bila >1 opsi benar: gabung teks tiap opsi benar dipisah ' || ' (mis. \"Hidrogen || Oksigen\").",
+      "B. WAJIB SATU opsi saja per soal. Pilih yang paling benar. JANGAN gabung beberapa opsi, JANGAN pakai ' || ' atau koma untuk daftar jawaban.",
       "C. True/False: tulis persis \"True\" atau \"False\".",
-      "D. Isian (tanpa opsi): tulis jawaban paling tepat & singkat; hitungan = angka saja (sertakan satuan hanya bila satuan bagian dari jawaban yang diminta).",
+            "D. Isian (tanpa opsi): tulis jawaban paling tepat & singkat; hitungan = angka saja. Sertakan satuan hanya bila soal/opsi memakai satuan itu.",
       "E. WAJIB: jawaban MCQ HARUS salah satu dari teks opsi yang diberikan. Jika tak ada yang persis cocok, pilih yang paling mendekati secara makna & angka â€” JANGAN mengarang opsi baru.",
-      'F. FORMAT: balas HANYA JSON array valid [{"index":<nomor>,"answer":"<teks>"}]. Satu objek per soal, urut naik, semua soal terjawab. Tanpa markdown, tanpa penjelasan, tanpa teks lain.',
-      'CONTOH BENAR: soal "Ibu kota Prancis? Opsi: Berlin | Paris | Roma" â†’ {"index":1,"answer":"Paris"} (disalin persis, bukan "A. Paris").',
-      'CONTOH JEBAKAN: soal "Mana BUKAN bilangan prima? Opsi: 2 | 3 | 4 | 5" â†’ {"index":1,"answer":"4"} (karena "BUKAN", bukan pilih 2).',
+            "F. Field kerja opsional untuk non-hitungan, WAJIB untuk soal hitungan: tulis langkah singkat SATU BARIS tanpa karakter kurung siku dan tanpa karakter pipa, tanpa markdown. Jangan menulis penjelasan di field answer.",
+            'G. FORMAT: balas HANYA JSON array valid [{"index":<nomor>,"kerja":"<langkah singkat bila hitungan>","answer":"<teks opsi>"}]. Satu objek per soal, urut naik, semua soal terjawab. Tanpa markdown, tanpa teks lain di luar JSON.',
+            'CONTOH BENAR: "Ibu kota Prancis? Opsi: Berlin | Paris | Roma" -> {"index":1,"answer":"Paris"} (disalin persis, bukan "A. Paris").',
+            'CONTOH JEBAKAN: "Mana BUKAN bilangan prima? Opsi: 2 | 3 | 4 | 5" -> {"index":1,"answer":"4"} (karena "BUKAN").',
+            'CONTOH HITUNGAN: "Beban 20 N pada luas 0,5 m2, tegangan? Opsi: 10 Pa | 40 Pa | 100 Pa" -> {"index":1,"kerja":"sigma=F/A=20/0,5=40 Pa, cek 40*0,5=20 N benar","answer":"40 Pa"}'
     ].join("\n");
     return sys + "\n\nSOAL:\n" + list;
   }
-  function parseGeminiJson(text) {
-    const clean = String(text || "").replace(/```json|```/g, "").trim();
-    const m = clean.match(/\[[\s\S]*\]/);
-    if (!m) throw new Error("Respon AI tidak bisa diparse.");
-    const arr = JSON.parse(m[0]);
-    if (!Array.isArray(arr)) throw new Error("Respon AI bukan array.");
+  function arrFilter(arr) {
     return arr.filter((x) => x && typeof x === "object" && Number.isFinite(Number(x.index)) && x.answer != null && String(x.answer).trim() !== "");
   }
-  function pickOption(rawAnswer, options) {
+  function parseGeminiJson(text) {
+    const clean = String(text || "").replace(/```json|```/g, "").trim();
+    const starts = [];
+    for (let i = 0; i < clean.length; i++) if (clean[i] === "[") starts.push(i);
+    for (let k = starts.length - 1; k >= 0; k--) {
+      const st = starts[k];
+      const end = clean.lastIndexOf("]");
+      if (end <= st) continue;
+      try {
+        const arr = JSON.parse(clean.slice(st, end + 1));
+        if (Array.isArray(arr) && arr.length) return arrFilter(arr);
+      } catch {}
+    }
+    throw new Error("Respon AI tidak bisa diparse.");
+  }
+  function numVal(s) {
+    const t = stripHtml(String(s ?? "")).trim().replace(/\s/g, "").replace(",", ".");
+    if (!/^-?\d+(?:\.\d+)?$/.test(t)) return null;
+    return parseFloat(t);
+  }
+    function pickOption(rawAnswer, options) {
     const a = stripHtml(String(rawAnswer ?? "")).trim();
     if (!a || !options?.length) return a;
     const na = normMatch(a);
@@ -729,8 +784,19 @@
     if (exact) return exact;
     const matched = options.find((o) => normMatch(o) === na);
     if (matched) return matched;
-    const loose = options.find((o) => { const no = normMatch(o); return no && (no.includes(na) || na.includes(no)); });
-    return loose || a;
+    const av = numVal(a);
+    if (av !== null) {
+      const nh = options.filter((o) => { const ov = numVal(o); return ov !== null && Math.abs(ov - av) < 1e-9; });
+      if (nh.length === 1) return nh[0];
+      if (nh.length > 1) return nh.sort((x, y) => x.length - y.length)[0];
+    }
+    const loose = options.filter((o) => { const no = normMatch(o); return no && (no.includes(na) || na.includes(no)); });
+    if (loose.length === 1) return loose[0];
+    if (loose.length > 1) {
+      loose.sort((x, y) => Math.abs(normMatch(x).length - na.length) - Math.abs(normMatch(y).length - na.length));
+      return loose[0];
+    }
+    return a;
   }
   async function callThirtystore(apiKey, prompt) {
     const base = getTsBase();
