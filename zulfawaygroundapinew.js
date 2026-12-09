@@ -437,18 +437,46 @@
       return normMatch(btn.innerText || "");
     } catch { return ""; }
   }
-  const Q_SEL = '[data-quesid] .question-text,[data-quesid],[class*="question-text"],h2[class*="question"],div[class*="question-text"]';
+  const Q_SEL = '[data-quesid] .question-text,[data-quesid],[class*="question-text"],[class*="question-title"],h2[class*="question"],div[class*="question-text"]';
+  const inPanel = (el) => { try { return !!(el.closest("#zulfa-frame") || el.closest("#zulfa-fab")); } catch { return false; } };
+  const visibleEl = (el) => {
+    try {
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 26) return false;
+      if (r.bottom < 0 || r.top > innerHeight) return false;
+      const st = getComputedStyle(el);
+      return st.visibility !== "hidden" && st.display !== "none" && Number(st.opacity || 1) > 0.05;
+    } catch { return false; }
+  };
+  function optionEls() {
+    let els = [...document.querySelectorAll(OPT_SEL)].filter((e) => !inPanel(e) && visibleEl(e));
+    if (els.length >= 2) return els;
+    const generic = [...document.querySelectorAll('button,[role="button"],[data-cy*="option" i],[class*="option" i],[class*="answer" i],[class*="choice" i],[class*="tile" i]')]
+      .filter((e) => !inPanel(e) && visibleEl(e));
+    const texted = generic.filter((e) => { const t = (e.innerText || "").trim(); return t.length >= 1 && t.length <= 260; });
+    const inner = texted.filter((e) => !texted.some((o) => o !== e && e.contains(o)));
+    return inner.length >= 2 ? inner : els;
+  }
   function screenQuestion() {
     try {
       for (const el of document.querySelectorAll(Q_SEL)) {
+        if (inPanel(el)) continue;
         const t = stripHtml(el.innerText || "").trim();
-        if (t.length >= 4) return t;
+        if (t.length >= 4 && t.length <= 400) return t;
       }
+      const opts = optionEls();
+      const optTop = opts.length ? Math.min(...opts.map((o) => { try { return o.getBoundingClientRect().top; } catch { return 1e9; } })) : 1e9;
+      const cands = [...document.querySelectorAll('[class*="question" i],[data-cy*="question" i],h2,h3,p,div')]
+        .filter((el) => !inPanel(el) && visibleEl(el) && !opts.includes(el) && !opts.some((o) => o.contains(el)))
+        .map((el) => ({ el, t: stripHtml(el.innerText || "").trim(), r: el.getBoundingClientRect() }))
+        .filter((x) => x.t.length >= 4 && x.t.length <= 400 && x.r.top < optTop);
+      cands.sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height);
+      if (cands.length) return cands[0].t;
     } catch {}
     return "";
   }
   function screenOptions() {
-    return [...document.querySelectorAll(OPT_SEL)].map((b) => btnText(b)).filter(Boolean);
+    return optionEls().map((b) => btnText(b)).filter(Boolean);
   }
   function currentItem() {
     try {
@@ -458,8 +486,10 @@
       let best = null, bestScore = 0;
       for (const it of state.items) {
         const opts = new Set((it.options || []).map(normMatch).filter(Boolean));
+        const iQ = normQ(it.question);
         let score = 0;
-        if (sQ && normQ(it.question) === sQ) score += 100;
+        if (sQ && iQ === sQ) score += 100;
+        else if (sQ && iQ && sQ.length >= 8 && (iQ.includes(sQ) || sQ.includes(iQ))) score += 60;
         if (opts.size) score += btns.filter((t) => opts.has(t)).length;
         if (score > bestScore) { bestScore = score; best = it; }
       }
@@ -513,13 +543,28 @@
     hlRafId = requestAnimationFrame(tick);
   }
   function bestOptionBtn(item) {
-    const cands = new Set((item?.answers || []).map((a) => normMatch(a.text)).filter(Boolean));
-    if (!cands.size) return null;
-    let best = null, bestScore = -1;
-    document.querySelectorAll(OPT_SEL).forEach((btn) => {
+    const raw = (item?.answers || []).map((a) => normMatch(a.text)).filter(Boolean);
+    if (!raw.length) return null;
+    const optKeys = (item?.options || []).map(normMatch).filter(Boolean);
+    const pool = new Set([...raw, ...optKeys]);
+    const toks = (s) => new Set((String(s).match(/[a-z0-9]+/g) || []).filter((w) => w.length >= 4));
+    let best = null, bestScore = 0;
+    optionEls().forEach((btn) => {
       const t = btnText(btn);
-      if (!t || !cands.has(t)) return;
-      const score = 1000 + t.length;
+      if (!t) return;
+      let score = 0;
+      for (const c of pool) {
+        if (t === c) score = Math.max(score, 1000 + Math.min(t.length, 200));
+        else if (t.length >= 2 && c.length >= 2 && (c.includes(t) || t.includes(c))) score = Math.max(score, 400 + Math.min(t.length, c.length));
+        else {
+          const a = toks(t), b = toks(c);
+          if (a.size && b.size) {
+            let hit = 0; a.forEach((w) => { if (b.has(w)) hit++; });
+            const ratio = hit / Math.min(a.size, b.size);
+            if (ratio >= 0.34) score = Math.max(score, 100 + Math.round(ratio * 250));
+          }
+        }
+      }
       if (score > bestScore) { bestScore = score; best = btn; }
     });
     return best;
@@ -553,7 +598,7 @@
       if (state.lastAutoQ === sQ) return;
       const cur = currentItem();
       if (!cur || !cur.answers?.length) return;
-      if (!document.querySelectorAll(OPT_SEL).length) return;
+      if (!optionEls().length) return;
       const bestBtn = bestOptionBtn(cur);
       if (!bestBtn) return;
       const bestT = btnText(bestBtn);
@@ -604,12 +649,16 @@
       const qText = screenQuestion();
       if (!qText) return;
       const nq = normQ(qText);
-      if (!nq || state.items.some((it) => normQ(it.question) === nq)) return;
-      const opts = [...document.querySelectorAll(OPT_SEL)];
-      if (opts.length < 2) return;
+      if (!nq) return;
+      const rawOpts = optionEls().map((b) => (b.innerText || "").trim()).filter(Boolean);
+      const ex = state.items.find((it) => normQ(it.question) === nq);
+      if (ex) {
+        if (!(ex.options || []).length && rawOpts.length >= 2) { ex.options = rawOpts; render(); if (state.highlight) highlightInPage(); }
+        return;
+      }
+      if (rawOpts.length < 2) return;
       if (nq === lastScrapeQ) return;
       lastScrapeQ = nq;
-      const rawOpts = opts.map((b) => b.innerText || "").filter(Boolean);
       const item = { question: qText, questionMedia: null, answers: [], options: rawOpts, type: "MCQ", tag: "MCQ", ai: false, pending: true };
       mergeItems([item], "layar");
     } catch {}
