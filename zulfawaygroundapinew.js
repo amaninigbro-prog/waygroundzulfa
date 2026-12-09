@@ -1,4 +1,4 @@
-/* zulfawayground â€” bookmarklet study assistant (Wayground / Quizizz / Kahoot)
+/* zulfawayground — bookmarklet study assistant (Wayground / Quizizz / Kahoot)
  * Gabungan penuh: hook trafik (main world) + panel UI + Gemini solve.
  * Jalan di konteks halaman saat bookmark diklik. Tanpa extension, tanpa bot join.
  *
@@ -182,14 +182,14 @@
       <div id="zulfa-header">
         <span id="zulfa-title">zulfawayground <small id="zulfa-sub"></small></span>
         <span style="display:flex;gap:6px">
-          <button type="button" id="zulfa-min" title="Perkecil ke tombol">â€”</button>
+          <button type="button" id="zulfa-min" title="Perkecil ke tombol">—</button>
         </span>
       </div>
       <div id="zulfa-body">
-        <div id="zulfa-status">Join game seperti biasa â€” soal dibaca dari tabmu lalu diselesaikan AI.</div>
+        <div id="zulfa-status">Join game seperti biasa — soal dibaca dari tabmu lalu diselesaikan AI.</div>
         <div id="zulfa-searchrow">
           <input id="zulfa-search" type="text" placeholder="Cari soal..." />
-          <button id="zulfa-clear" type="button" title="Hapus">Ã—</button>
+          <button id="zulfa-clear" type="button" title="Hapus">×</button>
         </div>
         <label id="zulfa-hlrow"><input type="checkbox" id="zulfa-hl" checked /> Highlight jawaban di halaman</label>
         <label id="zulfa-oprow" style="display:flex;align-items:center;gap:6px;padding:0 9px 6px;font-size:11px;color:#7d8592">
@@ -253,7 +253,7 @@
       els.autoDelay.value = getAutoDelay();
       state.autoAnswer = els.auto.checked;
       state.autoDelay = getAutoDelay();
-      els.auto.onchange = () => { state.autoAnswer = els.auto.checked; LS.set("zulfa_auto", els.auto.checked ? "1" : "0"); setStatus(els.auto.checked ? `Auto jawab ON â€¢ delay ${state.autoDelay} dtk` : "Auto jawab OFF", els.auto.checked ? "ok" : ""); };
+      els.auto.onchange = () => { state.autoAnswer = els.auto.checked; LS.set("zulfa_auto", els.auto.checked ? "1" : "0"); setStatus(els.auto.checked ? `Auto jawab ON • delay ${state.autoDelay} dtk` : "Auto jawab OFF", els.auto.checked ? "ok" : ""); };
       els.autoDelay.oninput = () => { const n = parseFloat(els.autoDelay.value); state.autoDelay = Number.isFinite(n) && n >= 0 ? n : 0; LS.set("zulfa_auto_delay", String(state.autoDelay)); };
     }
 
@@ -371,7 +371,7 @@
     } catch {}
   });
 
-  function setStatus(text, kind = "") { if (!els.status) return; els.status.textContent = text; els.status.dataset.kind = kind; if (els.sub) els.sub.textContent = state.roomName ? "â€¢ " + state.roomName : ""; }
+  function setStatus(text, kind = "") { if (!els.status) return; els.status.textContent = text; els.status.dataset.kind = kind; if (els.sub) els.sub.textContent = state.roomName ? "• " + state.roomName : ""; }
   function dbg(t) { try { if (els.debug) els.debug.textContent = "net: " + t; } catch {} }
 
   function render(filter = "") {
@@ -386,11 +386,11 @@
     if (!list.length) { els.results.innerHTML = `<div class="zulfa-empty">${state.items.length ? "Tidak cocok." : "Belum ada soal. Join game dulu."}</div>`; return; }
     els.results.innerHTML = list.map((it, i) => {
       const qMedia = it.questionMedia ? `<br><img class="zulfa-qimg" src="${esc(it.questionMedia)}" loading="lazy" />` : "";
-      const tag = it.ai ? "AI âœ¨" : esc(it.tag || it.type || "");
-      const ans = it.pending && !it.answers.length ? `<div class="zulfa-ans zulfa-pending">â³ menunggu AIâ€¦</div>`
-        : it.answers.length ? it.answers.map((a) => { const img = a.mediaUrl ? `<br><img class="zulfa-aimg" src="${esc(a.mediaUrl)}" loading="lazy" />` : ""; return `<div class="zulfa-ans">${it.ai ? "âœ¨ " : ""}${cleanHtml(a.text)}${img}</div>`; }).join("")
-        : `<div class="zulfa-ans zulfa-none">â€”</div>`;
-      return `<div class="zulfa-card"><div class="zulfa-qhead"><b>${i + 1}.</b> <span class="zulfa-tag">${tag}</span></div><div class="zulfa-q">${cleanHtml(it.question) || "<i>(soal gambar â€” lihat highlight)</i>"}${qMedia}</div>${ans}</div>`;
+      const tag = it.ai ? "AI ✨" : esc(it.tag || it.type || "");
+      const ans = it.pending && !it.answers.length ? `<div class="zulfa-ans zulfa-pending">⏳ menunggu AI…</div>`
+        : it.answers.length ? it.answers.map((a) => { const img = a.mediaUrl ? `<br><img class="zulfa-aimg" src="${esc(a.mediaUrl)}" loading="lazy" />` : ""; return `<div class="zulfa-ans">${it.ai ? "✨ " : ""}${cleanHtml(a.text)}${img}</div>`; }).join("")
+        : `<div class="zulfa-ans zulfa-none">—</div>`;
+      return `<div class="zulfa-card"><div class="zulfa-qhead"><b>${i + 1}.</b> <span class="zulfa-tag">${tag}</span></div><div class="zulfa-q">${cleanHtml(it.question) || "<i>(soal gambar — lihat highlight)</i>"}${qMedia}</div>${ans}</div>`;
     }).join("");
     els.results.querySelectorAll("img").forEach((img) => { img.referrerPolicy = "no-referrer"; });
   }
@@ -409,25 +409,25 @@
     if (state.highlight) highlightSoon(2000);
     const key = activeKey();
     if (key) ensureSolved(key, source);
-    else setStatus(`${state.items.length} soal ketangkep â€¢ isi API key di panel âœ¨`, "warn");
+    else setStatus(`${state.items.length} soal ketangkep • isi API key di panel ✨`, "warn");
   }
 
   function trackFullList(items, { roomName, source } = {}) {
     if (roomName) state.roomName = roomName;
     state.items = items;
     render();
-    if (itemsHaveAnswers(items)) setStatus(`${items.length} soal â€¢ kunci publik âœ… â€¢ ${source}`, "ok");
-    else setStatus(`${items.length} soal ketangkep â€¢ ${source} â€¢ menyelesaikan via AIâ€¦`, "");
+    if (itemsHaveAnswers(items)) setStatus(`${items.length} soal • kunci publik ✅ • ${source}`, "ok");
+    else setStatus(`${items.length} soal ketangkep • ${source} • menyelesaikan via AI…`, "");
     if (state.highlight) highlightSoon(2000);
     const key = activeKey();
     if (key && !itemsHaveAnswers(items)) ensureSolved(key, source);
-    else if (!key) setStatus(`${items.length} soal ketangkep â€¢ isi API key di panel âœ¨`, "warn");
+    else if (!key) setStatus(`${items.length} soal ketangkep • isi API key di panel ✨`, "warn");
   }
 
   /* ================= highlight di halaman ================= */
   const KAHOOT_Q_SEL = '[data-functional-selector="question-title"],[data-functional-selector="block-title"],[data-functional-selector*="question-title"]';
   const OPT_SEL = '[data-cy^="option-"],[data-functional-selector="answer-option"],[data-functional-selector^="question-choice"],button[data-functional-selector*="answer"],button[data-functional-selector*="choice"]';
-  const normMatch = (s) => { let t = stripHtml(s).replace(/âˆ’/g, "-"); t = t.replace(/\^?\\circ/g, "Â°").replace(/\\mathrm\{([^}]*)\}/g, "$1"); t = t.replace(/[\\${}]/g, ""); return t.toLowerCase().replace(/\s+/g, ""); };
+  const normMatch = (s) => { let t = stripHtml(s).replace(/−/g, "-"); t = t.replace(/\^?\\circ/g, "°").replace(/\\mathrm\{([^}]*)\}/g, "$1"); t = t.replace(/[\\${}]/g, ""); return t.toLowerCase().replace(/\s+/g, ""); };
   function btnText(btn) {
     try {
       const anns = [...btn.querySelectorAll("annotation")].map((a) => (a.textContent || "").trim()).filter(Boolean);
@@ -467,6 +467,7 @@
     } catch { return null; }
   }
   let lastMarked = null;
+  let lastMarkedSig = "";
   function clearMarks() {
     try {
       document.querySelectorAll(".zulfa-box").forEach((n) => n.remove());
@@ -474,7 +475,9 @@
       if (lastMarked) lastMarked.style.outline = "";
     } catch {}
     lastMarked = null;
+    lastMarkedSig = "";
   }
+  const itemSig = (it) => (it ? (normQ(it.question) || "#q" + (it.qindex ?? "")) : "");
   function boxFor(btn) {
     let b = null;
     for (const c of btn.children) { if (c.classList && c.classList.contains("zulfa-box")) { b = c; break; } }
@@ -486,13 +489,14 @@
     }
     return b;
   }
-  function markHit(btn) {
+  function markHit(btn, sig = "") {
     clearMarks();
     const b = boxFor(btn);
     b.style.borderColor = "rgba(34,197,94,.95)";
     b.style.background = `rgba(34,197,94,${state.hlOpacity})`;
     btn.classList.add("zulfa-mark");
     lastMarked = btn;
+    lastMarkedSig = sig;
   }
   let hlRafId = 0;
   let hlDeadline = 0;
@@ -524,10 +528,11 @@
     if (!state.items.length) return;
     try {
       const cur = currentItem();
+      const sig = itemSig(cur);
       const btn = cur ? bestOptionBtn(cur) : null;
-      if (btn === lastMarked) return;
+      if (btn && btn === lastMarked && sig === lastMarkedSig) return;
       clearMarks();
-      if (btn) markHit(btn);
+      if (btn) markHit(btn, sig);
     } catch {}
   }
   function clickOpt(btn) {
@@ -555,10 +560,10 @@
       state.lastAutoQ = sQ;
       markHit(bestBtn);
       const delay = Math.max(0, state.autoDelay) * 1000;
-      setStatus(`Auto jawab dalam ${state.autoDelay} dtkâ€¦`, "");
+      setStatus(`Auto jawab dalam ${state.autoDelay} dtk…`, "");
       clearTimeout(autoTimer);
       autoTimer = setTimeout(() => {
-        try { clickOpt(bestBtn); setStatus(`Auto jawab âœ… â€¢ ${stripHtml(bestT).slice(0, 40)}`, "ok"); }
+        try { clickOpt(bestBtn); setStatus(`Auto jawab ✅ • ${stripHtml(bestT).slice(0, 40)}`, "ok"); }
         catch (e) { setStatus(`Auto jawab gagal: ${e.message}`, "err"); }
       }, delay);
     } catch {}
@@ -568,6 +573,16 @@
     if (state.items.length) highlightInPage();
     scrapeVisible();
   }, 1000);
+  let hlObsQueued = false;
+  const hlObs = new MutationObserver(() => {
+    if (!state.highlight || hlObsQueued) return;
+    hlObsQueued = true;
+    requestAnimationFrame(() => { hlObsQueued = false; if (state.highlight) highlightInPage(); });
+  });
+  try {
+    const root = document.querySelector('[data-functional-selector^="question"],[data-quesid],main,#root,body') || document.body;
+    hlObs.observe(root, { childList: true, subtree: true, characterData: true });
+  } catch {}
   setInterval(() => { if (state.autoAnswer) autoAnswer(); }, 800);
   let autoSolveTried = new Set();
   setInterval(() => {
@@ -576,7 +591,7 @@
     if (!key) return;
     const pend = state.items.filter((x) => !x.answers?.length);
     if (!pend.length) return;
-    const sig = pend.map((x) => normQ(x.question)).join("Â¦");
+    const sig = pend.map((x) => normQ(x.question)).join("¦");
     if (autoSolveTried.has(sig)) return;
     autoSolveTried.add(sig);
     if (autoSolveTried.size > 50) autoSolveTried = new Set([sig]);
@@ -620,7 +635,7 @@
       try {
         if (SOCKETPOLL.test(url)) { sniffWs(text); return; }
         const mRes = url.match(KAHOOT_RESERVE);
-        if (mRes) { state.roomName = "Kahoot PIN " + mRes[1]; setStatus(`Kahoot PIN ${mRes[1]} ketangkep â€¢ nunggu soalâ€¦`, ""); dbg("pin " + mRes[1]); return; }
+        if (mRes) { state.roomName = "Kahoot PIN " + mRes[1]; setStatus(`Kahoot PIN ${mRes[1]} ketangkep • nunggu soal…`, ""); dbg("pin " + mRes[1]); return; }
         if (SOLO.test(url)) { try { const b = JSON.parse(body); if (b?.quizId) fetchPublicQuiz(b.quizId, "solo"); } catch {} return; }
         const data = JSON.parse(text);
         if (JOIN.test(url) && data?.room) handleRoom(data.room, "join");
@@ -659,7 +674,7 @@
             if (content.type === "quiz" && content.title && Array.isArray(content.choices) && content.choices.length) {
               handleKahootLive({ title: String(content.title), choices: content.choices.map((c) => (typeof c === "string" ? c : (c && c.answer) || "")).filter(Boolean), questionIndex: qi });
             } else if (qi !== null && (d.id === 1 || d.id === 2)) {
-              const n = qi + 1; dbg("kahoot soal #" + n); setStatus(`Kahoot soal #${n} mulaiâ€¦`, "");
+              const n = qi + 1; dbg("kahoot soal #" + n); setStatus(`Kahoot soal #${n} mulai…`, "");
               const sc = scrapeKahootVisible(); if (sc) handleKahootLive({ ...sc, questionIndex: qi });
             }
           } catch {}
@@ -727,7 +742,7 @@
 
   /* ================= Thirtystore (OpenAI-compat) ================= */
   function buildPrompt(questions) {
-    const list = questions.map((q, i) => { const opts = q.options.length ? q.options.join(" | ") : "(isian â€” tulis jawaban singkat)"; return `${i + 1}. ${q.question}\n   Opsi: ${opts}`; }).join("\n");
+    const list = questions.map((q, i) => { const opts = q.options.length ? q.options.join(" | ") : "(isian — tulis jawaban singkat)"; return `${i + 1}. ${q.question}\n   Opsi: ${opts}`; }).join("\n");
     const sys = [
       "IDENTITAS: Kamu seorang DOSEN UNIVERSITAS senior sekaligus KEPALA INSPEKTUR TEKNIK SIPIL/KONSTRUKSI berpengalaman 30 tahun. Kamu mengoreksi lembar ujian: jawaban salah bisa membuat bangunan roboh atau nilai mahasiswa hancur. Kamu tidak pernah asal jawab.",
       "PRINSIP: Kerja seperti pemeriksa yang teliti dan jujur. Setiap jawaban harus 100% benar dan bisa dipertanggungjawabkan. Kalau bukti tidak cukup untuk memastikan, pilih jawaban yang paling kuat dasarnya, TIDAK menebak acak.",
@@ -744,7 +759,7 @@
       "B. WAJIB SATU opsi saja per soal. Pilih yang paling benar. JANGAN gabung beberapa opsi, JANGAN pakai ' || ' atau koma untuk daftar jawaban.",
       "C. True/False: tulis persis \"True\" atau \"False\".",
             "D. Isian (tanpa opsi): tulis jawaban paling tepat & singkat; hitungan = angka saja. Sertakan satuan hanya bila soal/opsi memakai satuan itu.",
-      "E. WAJIB: jawaban MCQ HARUS salah satu dari teks opsi yang diberikan. Jika tak ada yang persis cocok, pilih yang paling mendekati secara makna & angka â€” JANGAN mengarang opsi baru.",
+      "E. WAJIB: jawaban MCQ HARUS salah satu dari teks opsi yang diberikan. Jika tak ada yang persis cocok, pilih yang paling mendekati secara makna & angka — JANGAN mengarang opsi baru.",
             "F. Field kerja opsional untuk non-hitungan, WAJIB untuk soal hitungan: tulis langkah singkat SATU BARIS tanpa karakter kurung siku dan tanpa karakter pipa, tanpa markdown. Jangan menulis penjelasan di field answer.",
             'G. FORMAT: balas HANYA JSON array valid [{"index":<nomor>,"kerja":"<langkah singkat bila hitungan>","answer":"<teks opsi>"}]. Satu objek per soal, urut naik, semua soal terjawab. Tanpa markdown, tanpa teks lain di luar JSON.',
             'CONTOH BENAR: "Ibu kota Prancis? Opsi: Berlin | Paris | Roma" -> {"index":1,"answer":"Paris"} (disalin persis, bukan "A. Paris").',
@@ -877,7 +892,7 @@
   }
 
   async function fetchPublicQuiz(quizId, source = "publik") {
-    setStatus(`Mengambil soal quiz ${quizId}â€¦`, "");
+    setStatus(`Mengambil soal quiz ${quizId}…`, "");
     const r = await fetchWaygroundQuiz(quizId);
     if (r?.ok) handleRawWayground(r.questions, quizId, source);
     else setStatus(`Gagal: ${r?.error || "unknown"}`, "err");
@@ -893,17 +908,17 @@
     if (!room) return;
     if (room.name) state.roomName = room.name;
     const items = fromRoomObject(room.questions);
-    if (items?.length) { trackFullList(items, { roomName: room.name || "", source: source + " â€¢ live" }); return; }
+    if (items?.length) { trackFullList(items, { roomName: room.name || "", source: source + " • live" }); return; }
     const quizId = room.quizId || room.quizID || null;
     if (quizId) { fetchPublicQuiz(quizId, source); return; }
-    setStatus(`Masuk: ${room.name || "lobby"} â€¢ nunggu soalâ€¦`, "");
+    setStatus(`Masuk: ${room.name || "lobby"} • nunggu soal…`, "");
   }
   function handleRejoinRaw(raw) {
     const room = raw?.data?.room;
     if (room && (room.questions || room.quizId || room.quizID || room.name)) { handleRoom(room, "rejoin"); return; }
     const items = extractQuizInfo(raw);
     if (items?.length) mergeItems(items, "rejoin");
-    else if (room?.name) { state.roomName = room.name; setStatus(`Masuk lobby: ${room.name} â€¢ nunggu soalâ€¦`, ""); }
+    else if (room?.name) { state.roomName = room.name; setStatus(`Masuk lobby: ${room.name} • nunggu soal…`, ""); }
   }
 
   function handleKahootLive(p) {
@@ -921,7 +936,7 @@
       if (!ex.options?.length && choices.length) { ex.question = item.question; ex.options = item.options; render(); }
       else return;
     } else { state.items.push(item); render(); }
-    setStatus(`Kahoot soal ketangkep â€¢ menyelesaikan via AIâ€¦`, "");
+    setStatus(`Kahoot soal ketangkep • menyelesaikan via AI…`, "");
     if (state.highlight) highlightInPage();
     requestSolve("kahoot-live");
   }
@@ -941,11 +956,11 @@
   function requestSolve(source = "AI") {
     requestSolve.retries = requestSolve.retries || 0;
     const key = activeKey();
-    if (!key) { setStatus(`${state.items.length} soal ketangkep â€¢ isi API key di panel âœ¨`, "warn"); return; }
+    if (!key) { setStatus(`${state.items.length} soal ketangkep • isi API key di panel ✨`, "warn"); return; }
     ensureSolved(key, source).then((r) => {
       if (!r?.ok && /Masih menyelesaikan/.test(r?.error || "")) {
         if (requestSolve.retries < 3) { requestSolve.retries++; setTimeout(() => requestSolve(source), 4000); }
-        else { requestSolve.retries = 0; setStatus(`AI sibuk â€¢ klik lagi buat retry`, "warn"); }
+        else { requestSolve.retries = 0; setStatus(`AI sibuk • klik lagi buat retry`, "warn"); }
       } else requestSolve.retries = 0;
     });
   }
@@ -954,7 +969,7 @@
   async function ensureSolved(apiKey, source = "AI") {
     if (!state.items.length) return { ok: false, error: "Belum ada soal ketangkep. Join game dulu." };
     if (!apiKey) return { ok: false, error: "API key bawaan belum siap." };
-    if (state.solving) { solveDirty = true; return { ok: false, error: "Masih menyelesaikan, tungguâ€¦" }; }
+    if (state.solving) { solveDirty = true; return { ok: false, error: "Masih menyelesaikan, tunggu…" }; }
     state.solving = true;
     try {
       do {
@@ -966,7 +981,7 @@
         const h = hashStr(normQ(it.question) + "|" + (it.options || []).join("|"));
         it.qhash = h;
         let hit = null; try { hit = JSON.parse(LS.get("zulfa_q_" + h) || "null"); } catch {}
-        if (hit?.answer) { it.answers = [{ text: hit.answer, mediaUrl: null }]; it.ai = true; it.tag = "AI âœ¨"; it.pending = false; }
+        if (hit?.answer) { it.answers = [{ text: hit.answer, mediaUrl: null }]; it.ai = true; it.tag = "AI ✨"; it.pending = false; }
         else need.push(it);
       }
       if (need.length) {
@@ -977,14 +992,14 @@
         for (let b = 0; b < nb; b++) {
           const chunk = need.slice(b * BS, b * BS + BS);
           const el = Math.round((Date.now() - t0) / 1000);
-          setStatus(`Menyelesaikan batch ${b + 1}/${nb} (${chunk.length} soal, ${el} dtk)â€¦`, "");
+          setStatus(`Menyelesaikan batch ${b + 1}/${nb} (${chunk.length} soal, ${el} dtk)…`, "");
           try {
             const cleaned = chunk.map((x) => ({ question: stripHtml(x.question), options: x.options || [] }));
             const answers = await solveWithAI(apiKey, cleaned);
             const map = new Map(answers.map((a) => [Number(a.index), String(a.answer ?? "")]));
             chunk.forEach((it, i) => {
               const a = map.get(i + 1);
-              if (a) { it.answers = [{ text: a, mediaUrl: null }]; it.ai = true; it.tag = "AI âœ¨"; LS.set("zulfa_q_" + it.qhash, JSON.stringify({ answer: a, at: Date.now() })); }
+              if (a) { it.answers = [{ text: a, mediaUrl: null }]; it.ai = true; it.tag = "AI ✨"; LS.set("zulfa_q_" + it.qhash, JSON.stringify({ answer: a, at: Date.now() })); }
               it.pending = false;
             });
           } catch (e) {
@@ -997,7 +1012,7 @@
         if (failed > 0 && failed === need.length) throw lastErr || new Error("Semua batch gagal");
         if (failed > 0) {
           render(); highlightInPage();
-          setStatus(`${state.items.length - failed}/${state.items.length} selesai âœ¨ â€¢ ${failed} gagal (timeout) â€” menunggu retry`, "warn");
+          setStatus(`${state.items.length - failed}/${state.items.length} selesai ✨ • ${failed} gagal (timeout) — menunggu retry`, "warn");
           return { ok: true, count: state.items.length - failed, partial: failed };
         }
       }
