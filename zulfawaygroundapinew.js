@@ -159,8 +159,8 @@
   .zulfa-pending{background:#221d12!important;border-color:#3d3220!important;color:#c9a45c!important}
   .zulfa-none{background:transparent!important;border-color:#232833!important;color:#525a68!important}
   .zulfa-empty{text-align:center!important;color:#525a68!important;padding:20px!important}
-  .zulfa-mark{position:absolute!important;top:6px!important;left:10px!important;color:#22c55e!important;font-size:22px!important;font-weight:900!important;pointer-events:none!important;z-index:10!important}
-  .zulfa-box{position:absolute!important;inset:0!important;border-radius:inherit!important;border:3px solid rgba(34,197,94,.95)!important;box-sizing:border-box!important;pointer-events:none!important;z-index:9!important;transition:opacity .12s!important}
+  .zulfa-mark{}
+  .zulfa-box{}
   #zulfa-fab{position:fixed!important;bottom:14px!important;left:14px!important;width:12px!important;height:12px!important;border-radius:50%!important;border:none!important;background:#9ca3af!important;opacity:.45!important;padding:0!important;font-size:0!important;line-height:0!important;cursor:pointer!important;z-index:2147483647!important;display:block!important;box-shadow:none!important;transition:opacity .15s,transform .15s!important}
   #zulfa-fab:hover{opacity:1!important;transform:scale(1.6)!important;background:#6b7280!important}
   #zulfa-resize{position:absolute!important;right:0!important;bottom:0!important;width:16px!important;height:16px!important;cursor:nwse-resize!important;z-index:5!important;background:linear-gradient(135deg,transparent 50%,#4b5563 50%)!important;border-bottom-right-radius:10px!important}
@@ -245,7 +245,7 @@
         state.hlOpacity = Number.isFinite(n) && n >= 0.05 && n <= 1 ? n : 0.35;
         LS.set("zulfa_hl_opacity", String(state.hlOpacity));
         if (els.hlopv) els.hlopv.textContent = state.hlOpacity.toFixed(2);
-        if (lastMarked) { const b = lastMarked.querySelector(":scope > .zulfa-box"); if (b) b.style.background = `rgba(34,197,94,${state.hlOpacity})`; }
+        if (hlBoxEl) hlBoxEl.style.background = `rgba(34,197,94,${state.hlOpacity})`;
       };
     }
     if (els.auto) {
@@ -498,7 +498,9 @@
   }
   let lastMarked = null;
   let lastMarkedSig = "";
-  function clearMarks() {
+  let lastAnswerKey = "";
+  let lastLockedSig = "";
+  function clearMarks(keepKey = false) {
     try {
       document.querySelectorAll(".zulfa-box").forEach((n) => n.remove());
       document.querySelectorAll(".zulfa-mark").forEach((n) => n.classList.remove("zulfa-mark"));
@@ -506,27 +508,53 @@
     } catch {}
     lastMarked = null;
     lastMarkedSig = "";
+    hlBoxEl = null;
+    if (!keepKey) { lastAnswerKey = ""; lastLockedSig = ""; }
   }
   const itemSig = (it) => (it ? (normQ(it.question) || "#q" + (it.qindex ?? "")) : "");
-  function boxFor(btn) {
-    let b = null;
-    for (const c of btn.children) { if (c.classList && c.classList.contains("zulfa-box")) { b = c; break; } }
-    if (!b) {
-      try { if (getComputedStyle(btn).position === "static") btn.style.position = "relative"; } catch { btn.style.position = "relative"; }
-      b = document.createElement("div");
-      b.className = "zulfa-box";
-      btn.appendChild(b);
-    }
-    return b;
+  let hlBoxEl = null;
+  function placeBox(btn) {
+    if (!hlBoxEl || !hlBoxEl.isConnected) return null;
+    try {
+      const r = btn.getBoundingClientRect();
+      hlBoxEl.style.left = r.left + "px";
+      hlBoxEl.style.top = r.top + "px";
+      hlBoxEl.style.width = r.width + "px";
+      hlBoxEl.style.height = r.height + "px";
+      try { hlBoxEl.style.borderRadius = getComputedStyle(btn).borderRadius || "10px"; } catch {}
+      hlBoxEl.style.background = `rgba(34,197,94,${state.hlOpacity})`;
+      hlBoxEl.style.opacity = r.width > 1 && r.height > 1 ? "1" : "0";
+    } catch {}
+    return hlBoxEl;
   }
-  function markHit(btn, sig = "") {
-    clearMarks();
+  function boxFor(btn) {
+    if (!hlBoxEl || !hlBoxEl.isConnected) {
+      hlBoxEl = document.createElement("div");
+      hlBoxEl.className = "zulfa-box";
+      hlBoxEl.style.cssText = "position:fixed;pointer-events:none;z-index:2147483646;border:3px solid rgba(34,197,94,.95);border-radius:10px;box-sizing:border-box;transition:opacity .12s";
+      document.documentElement.appendChild(hlBoxEl);
+    }
+    return placeBox(btn) || hlBoxEl;
+  }
+  function markHit(btn, sig = "", key = "") {
+    clearMarks(true);
     const b = boxFor(btn);
     b.style.borderColor = "rgba(34,197,94,.95)";
-    b.style.background = `rgba(34,197,94,${state.hlOpacity})`;
+    placeBox(btn);
     btn.classList.add("zulfa-mark");
     lastMarked = btn;
     lastMarkedSig = sig;
+    lastLockedSig = sig;
+    if (key) lastAnswerKey = key;
+  }
+  const boxAlive = (btn) => !!(btn && btn.isConnected && hlBoxEl && hlBoxEl.isConnected);
+  function findBtnByKey(key) {
+    if (!key) return null;
+    const els = optionEls();
+    for (const btn of els) if (btnText(btn) === key) return btn;
+    let best = null, bestScore = 0;
+    for (const btn of els) { const s = scoreOption(btnText(btn), key); if (s > bestScore) { bestScore = s; best = btn; } }
+    return bestScore >= 6000 ? best : null;
   }
   let hlRafId = 0;
   let hlDeadline = 0;
@@ -542,42 +570,74 @@
     };
     hlRafId = requestAnimationFrame(tick);
   }
+  const numOf = (s) => {
+    const m = String(s).replace(/[^\d,.\-]/g, " ").match(/-?\d+(?:[.,]\d+)?/);
+    if (!m) return null;
+    let raw = m[0];
+    if (/^-?\d+[.,]\d{3}$/.test(raw)) raw = raw.replace(/[.,]/, "");
+    const n = Number(raw.replace(",", "."));
+    return Number.isFinite(n) ? n : null;
+  };
+  const numEq = (a, b) => a !== null && b !== null && Math.abs(a - b) < 1e-9;
+  function scoreOption(t, c) {
+    if (!t || !c) return 0;
+    if (t === c) return 10000 + Math.min(t.length, 100);
+    const nt = numOf(t), nc = numOf(c);
+    const tHasNum = /\d/.test(t), cHasNum = /\d/.test(c);
+    if (tHasNum && cHasNum && numEq(nt, nc)) return 8000 + Math.min(t.length, 100);
+    const ta = new Set((t.match(/[a-z0-9]+/g) || []));
+    const ca = new Set((c.match(/[a-z0-9]+/g) || []));
+    if (ta.size && ca.size) {
+      let hit = 0, miss = 0;
+      ta.forEach((w) => { if (ca.has(w)) hit++; else miss++; });
+      ca.forEach((w) => { if (!ta.has(w)) miss++; });
+      if (!miss) return 6000;
+      const ratio = (2 * hit) / (ta.size + ca.size);
+      if (ratio >= 0.6) return 3000 + Math.round(ratio * 500);
+    }
+    const short = Math.min(t.length, c.length);
+    if (short >= 3 && (t.startsWith(c) || c.startsWith(t) || t.endsWith(c) || c.endsWith(t))) return 2000 + short;
+    if (short >= 4 && (t.includes(c) || c.includes(t))) return 1000 + short;
+    return 0;
+  }
   function bestOptionBtn(item) {
-    const raw = (item?.answers || []).map((a) => normMatch(a.text)).filter(Boolean);
-    if (!raw.length) return null;
-    const optKeys = (item?.options || []).map(normMatch).filter(Boolean);
-    const pool = new Set([...raw, ...optKeys]);
-    const toks = (s) => new Set((String(s).match(/[a-z0-9]+/g) || []).filter((w) => w.length >= 4));
+    const ans = (item?.answers || []).map((a) => normMatch(a.text)).filter(Boolean);
+    if (!ans.length) return null;
     let best = null, bestScore = 0;
     optionEls().forEach((btn) => {
       const t = btnText(btn);
       if (!t) return;
       let score = 0;
-      for (const c of pool) {
-        if (t === c) score = Math.max(score, 1000 + Math.min(t.length, 200));
-        else if (t.length >= 2 && c.length >= 2 && (c.includes(t) || t.includes(c))) score = Math.max(score, 400 + Math.min(t.length, c.length));
-        else {
-          const a = toks(t), b = toks(c);
-          if (a.size && b.size) {
-            let hit = 0; a.forEach((w) => { if (b.has(w)) hit++; });
-            const ratio = hit / Math.min(a.size, b.size);
-            if (ratio >= 0.34) score = Math.max(score, 100 + Math.round(ratio * 250));
-          }
-        }
-      }
+      for (const c of ans) score = Math.max(score, scoreOption(t, c));
       if (score > bestScore) { bestScore = score; best = btn; }
     });
-    return best;
+    return bestScore >= 1000 ? best : null;
   }
   function highlightInPage() {
     if (!state.items.length) return;
     try {
       const cur = currentItem();
       const sig = itemSig(cur);
-      const btn = cur ? bestOptionBtn(cur) : null;
-      if (btn && btn === lastMarked && sig === lastMarkedSig) return;
-      clearMarks();
-      if (btn) markHit(btn, sig);
+      let btn = cur ? bestOptionBtn(cur) : null;
+      if (btn && lastLockedSig && sig !== lastLockedSig && lastAnswerKey && btnText(btn) !== lastAnswerKey) {
+        lastAnswerKey = "";
+      }
+      if (!btn) btn = findBtnByKey(lastAnswerKey);
+      if (!btn) {
+        if (boxAlive(lastMarked) && (!sig || !lastMarkedSig || sig === lastMarkedSig)) return;
+        if (boxAlive(lastMarked)) return;
+        clearMarks();
+        return;
+      }
+      const key = btnText(btn);
+      if (btn === lastMarked && boxAlive(lastMarked)) {
+        if (key) lastAnswerKey = key;
+        lastMarkedSig = sig;
+        placeBox(btn);
+        return;
+      }
+      clearMarks(true);
+      markHit(btn, sig, key);
     } catch {}
   }
   function clickOpt(btn) {
@@ -603,7 +663,7 @@
       if (!bestBtn) return;
       const bestT = btnText(bestBtn);
       state.lastAutoQ = sQ;
-      markHit(bestBtn);
+      markHit(bestBtn, itemSig(cur), bestT);
       const delay = Math.max(0, state.autoDelay) * 1000;
       setStatus(`Auto jawab dalam ${state.autoDelay} dtk…`, "");
       clearTimeout(autoTimer);
