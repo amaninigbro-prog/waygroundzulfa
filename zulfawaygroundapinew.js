@@ -245,7 +245,7 @@
         state.hlOpacity = Number.isFinite(n) && n >= 0 && n <= 1 ? n : 0.35;
         LS.set("zulfa_hl_opacity", String(state.hlOpacity));
         if (els.hlopv) els.hlopv.textContent = state.hlOpacity.toFixed(2);
-        if (hlBoxEl) hlBoxEl.style.background = `rgba(34,197,94,${(state.hlOpacity * 0.45).toFixed(3)})`;
+        if (hlBoxEl) { const a = state.hlOpacity; hlBoxEl.style.borderColor = `rgba(34,197,94,${a.toFixed(3)})`; hlBoxEl.style.boxShadow = `0 0 0 2px rgba(34,197,94,${(a * 0.5).toFixed(3)}), 0 0 20px rgba(34,197,94,${(a * 0.7).toFixed(3)})`; }
       };
     }
     if (els.auto) {
@@ -522,7 +522,9 @@
       hlBoxEl.style.width = r.width + "px";
       hlBoxEl.style.height = r.height + "px";
       try { hlBoxEl.style.borderRadius = getComputedStyle(btn).borderRadius || "10px"; } catch {}
-      hlBoxEl.style.background = `rgba(34,197,94,${(state.hlOpacity * 0.45).toFixed(3)})`;
+      const a = Math.min(1, Math.max(0, state.hlOpacity));
+      hlBoxEl.style.borderColor = `rgba(34,197,94,${a.toFixed(3)})`;
+      hlBoxEl.style.boxShadow = `0 0 0 2px rgba(34,197,94,${(a * 0.5).toFixed(3)}), 0 0 20px rgba(34,197,94,${(a * 0.7).toFixed(3)})`;
       hlBoxEl.style.opacity = r.width > 1 && r.height > 1 ? "1" : "0";
     } catch {}
     return hlBoxEl;
@@ -531,15 +533,14 @@
     if (!hlBoxEl || !hlBoxEl.isConnected) {
       hlBoxEl = document.createElement("div");
       hlBoxEl.className = "zulfa-box";
-      hlBoxEl.style.cssText = "position:fixed;pointer-events:none;z-index:2147483646;border:3px solid rgba(34,197,94,.95);border-radius:10px;box-sizing:border-box;transition:opacity .12s";
+      hlBoxEl.style.cssText = "position:fixed;pointer-events:none;z-index:2147483646;border:3px solid rgba(34,197,94,.35);border-radius:10px;box-sizing:border-box;background:transparent;transition:opacity .12s";
       document.documentElement.appendChild(hlBoxEl);
     }
     return placeBox(btn) || hlBoxEl;
   }
   function markHit(btn, sig = "", key = "") {
     clearMarks(true);
-    const b = boxFor(btn);
-    b.style.borderColor = "rgba(34,197,94,.95)";
+    boxFor(btn);
     placeBox(btn);
     btn.classList.add("zulfa-mark");
     lastMarked = btn;
