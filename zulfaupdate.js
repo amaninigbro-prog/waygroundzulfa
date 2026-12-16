@@ -1,4 +1,4 @@
-﻿/* zulfawayground â€” bookmarklet study assistant (Wayground / Quizizz / Kahoot)
+/* zulfawayground â€” bookmarklet study assistant (Wayground / Quizizz / Kahoot)
  * Gabungan penuh: hook trafik (main world) + panel UI + Gemini solve.
  * Jalan di konteks halaman saat bookmark diklik. Tanpa extension, tanpa bot join.
  *
@@ -271,7 +271,7 @@
     els.fab.onclick = () => showPanel();
     els.clear.onclick = () => { els.search.value = ""; render(); };
     els.search.oninput = () => render(els.search.value);
-    els.hl.onchange = () => { state.highlight = els.hl.checked; if (state.highlight) highlightInPage(); else clearMarks(); };
+    els.hl.onchange = () => { state.highlight = els.hl.checked; if (state.highlight) highlightInPage(); else { hlDeadline = 0; clearMarks(); } };
     if (els.hlop) {
       els.hlop.value = String(state.hlOpacity);
       if (els.hlopv) els.hlopv.textContent = state.hlOpacity.toFixed(2);
@@ -611,6 +611,7 @@
     return placeBox(btn) || hlBoxEl;
   }
   function markHit(btn, sig = "", key = "") {
+    if (!state.highlight) return;
     clearMarks(true);
     boxFor(btn);
     placeBox(btn);
@@ -687,6 +688,7 @@
     return bestScore >= 1000 ? best : null;
   }
   function highlightInPage() {
+    if (!state.highlight) return;
     if (!state.items.length) return;
     try {
       const cur = currentItem();
